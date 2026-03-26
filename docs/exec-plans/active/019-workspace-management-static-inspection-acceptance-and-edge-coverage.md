@@ -5,7 +5,7 @@
   "id": "019-workspace-management-static-inspection-acceptance-and-edge-coverage",
   "title": "Workspace management and static repository inspection: Acceptance And Edge Coverage",
   "order": 19,
-  "status": "queued",
+  "status": "active",
   "next_task_on_success": "020-editorial-generation-retained-artifacts-foundation",
   "prompt_docs": [
     "AGENTS.md",
@@ -63,3 +63,7 @@ Promote only when the workspace management and static repository inspection beha
 
 - Start here. Append timestamped progress notes as work lands.
 - Note when existing partial implementations were found and reused instead of replaced.
+- 2026-03-26T17:24:52.326Z: restored as current task after 018-workspace-management-static-inspection-first-vertical-slice promotion.
+- 2026-03-27T10:09:00+09:00: Reused the existing workspace creation, stale cleanup, startup repair, and static evidence-selection seams instead of replacing them, then tightened the remaining edge handling by rejecting run ids that escape the configured workspace root and by making stale cleanup skip symlinked or unmanaged workspace-root entries explicitly.
+- 2026-03-27T10:09:00+09:00: Closed the remaining static-inspection acceptance gap around repo-controlled symlinks by ignoring symlinked README, manifest, and source candidates so evidence cannot walk outside the cloned repository tree, and updated the product spec to make those boundaries explicit.
+- 2026-03-27T11:31:00+09:00: Added focused unit, integration, and CLI E2E coverage for workspace-root escape rejection, symlinked repository evidence exclusion, and symlink-safe workspace cleanup behavior. `UV_CACHE_DIR=$PWD/.uv-cache make verify` passed and `UV_CACHE_DIR=$PWD/.uv-cache make worker-smoke` passed.

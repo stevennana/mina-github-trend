@@ -5,7 +5,7 @@
   "id": "018-workspace-management-static-inspection-first-vertical-slice",
   "title": "Workspace management and static repository inspection: First Vertical Slice",
   "order": 18,
-  "status": "active",
+  "status": "completed",
   "next_task_on_success": "019-workspace-management-static-inspection-acceptance-and-edge-coverage",
   "prompt_docs": [
     "AGENTS.md",
@@ -21,7 +21,8 @@
   "human_review_triggers": [
     "The task broadens into unrelated feature work.",
     "The deterministic checks do not actually prove the claimed behavior."
-  ]
+  ],
+  "completed_at": "2026-03-26T17:24:52.326Z"
 }
 ```
 
@@ -67,3 +68,4 @@ Promote only when the workspace management and static repository inspection beha
 - 2026-03-26T17:10:47Z: Tightened unit, integration, and worker-trigger coverage so the task now proves source-file evidence stays in the intended static file classes, clone success metadata is recorded, and successful inspection still leaves no workspace behind.
 - 2026-03-27T09:25:00+09:00: Reused the existing workspace cleanup boundary instead of broadening it, then split startup repair from age-gated operator cleanup so daemon restart now removes fresh leftover run workspaces immediately while the manual `cleanup` command remains constrained by `stale_workspace_hours`.
 - 2026-03-27T09:25:00+09:00: Added deterministic integration and CLI recovery coverage proving startup repair removes a just-abandoned workspace after a forced crash/restart rather than only deleting directories whose mtimes were artificially aged past the stale threshold.
+- 2026-03-26T17:24:52.326Z: automatically promoted after deterministic checks and evaluator approval.

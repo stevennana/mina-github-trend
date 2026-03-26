@@ -181,16 +181,19 @@ class FoundationService:
         self.ensure_runtime()
         removed: list[Path] = []
         cutoff = datetime.now() - timedelta(hours=self.settings.runtime.stale_workspace_hours)
-        root = self.settings.service.workspace_root
+        root = self.settings.service.workspace_root.resolve()
         if not root.exists():
             return removed
         for child in root.iterdir():
-            if not child.is_dir():
+            if not child.is_dir() or child.is_symlink():
                 continue
-            modified = datetime.fromtimestamp(child.stat().st_mtime)
+            target = child.resolve()
+            if target == root or not target.is_relative_to(root):
+                continue
+            modified = datetime.fromtimestamp(target.stat().st_mtime)
             if modified >= cutoff:
                 continue
-            shutil.rmtree(child)
+            shutil.rmtree(target)
             removed.append(child)
         return removed
 

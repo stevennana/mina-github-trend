@@ -3,20 +3,17 @@ Read the following repository documents before making changes:
 - ARCHITECTURE.md
 - docs/CLI_SURFACE.md
 - docs/product-specs/workspace-management-static-inspection.md
-- docs/exec-plans/active/018-workspace-management-static-inspection-first-vertical-slice.md
+- docs/exec-plans/active/019-workspace-management-static-inspection-acceptance-and-edge-coverage.md
 
-Current task id: 018-workspace-management-static-inspection-first-vertical-slice
-Current task title: Workspace management and static repository inspection: First Vertical Slice
+Current task id: 019-workspace-management-static-inspection-acceptance-and-edge-coverage
+Current task title: Workspace management and static repository inspection: Acceptance And Edge Coverage
 
 Objective:
-Implement the first promotion-ready workspace management and static repository inspection slice.
+Close the remaining workspace management and static repository inspection acceptance, edge-case, and coverage gaps.
 
 Scope:
-- create run-scoped workspace directories under the configured workspace root
-- clone repositories shallowly with depth 1 and record clone timing and outcome
-- select README, manifests, tree summary, and representative source files as evidence
-- avoid executing code, installing dependencies, or reading repo-provided secrets
-- delete workspaces on success, failure, and daemon startup repair
+- close the remaining acceptance and edge-case gaps for workspace management and static repository inspection
+- make the remaining workspace management and static repository inspection acceptance criteria and edge handling explicit in implementation and docs
 
 Out of scope:
 - unrelated feature fronts
@@ -24,15 +21,15 @@ Out of scope:
 - other planned workspace management and static repository inspection slices outside this task
 
 Exit criteria:
-1. a successful or failed run leaves no workspace behind
-2. inspection gathers structured evidence from the intended file classes only
-3. The task's required checks pass.
+1. cleanup logic stays constrained to the configured workspace root
+2. The task's required checks pass.
 
 Required checks:
 - make verify
 - make worker-smoke
 
 Evaluator notes:
+Promote only when the remaining acceptance and edge-case gaps for workspace management and static repository inspection are closed in substance.
 Promote only when the workspace management and static repository inspection behavior works end-to-end in substance.
 
 Required repository artifacts for this task:
@@ -43,8 +40,7 @@ Required commands for this task:
 - make worker-smoke
 
 Previous known gaps from the last evaluation:
-- Daemon startup repair is not sufficient: a fresh leftover workspace from an immediate crash/restart can remain because cleanup is age-gated by `stale_workspace_hours` instead of being repaired on next startup.
-- The deterministic and E2E proof does not cover the required startup-repair behavior in general; it only covers removal of an old workspace after its mtime is forced past the age threshold.
+- none
 
 
 

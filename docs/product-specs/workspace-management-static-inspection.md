@@ -11,9 +11,11 @@ A selected repository moves into clone and inspection steps.
 - clone repositories shallowly with depth 1 and record clone timing and outcome
 - select README, manifests, tree summary, and representative source files as evidence
 - avoid executing code, installing dependencies, or reading repo-provided secrets
+- ignore symlinked repository files and directories so evidence stays inside the cloned tree
 - delete workspaces on success, failure, and daemon startup repair
 
 ## Validation
 - a successful or failed run leaves no workspace behind
 - inspection gathers structured evidence from the intended file classes only
 - cleanup logic stays constrained to the configured workspace root
+- stale cleanup and startup repair skip unmanaged or symlinked entries under the workspace root

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -147,6 +148,8 @@ def read_text_evidence(
     max_file_bytes: int,
     relative_to: Path | None = None,
 ) -> TextEvidence:
+    if path.is_symlink():
+        raise ValueError(f"Refusing to read symlinked file as text: {path}")
     raw = path.read_bytes()
     if b"\0" in raw:
         raise ValueError(f"Refusing to read binary file as text: {path}")
@@ -162,7 +165,11 @@ def read_text_evidence(
 
 
 def find_readme(repo_path: Path) -> Path | None:
-    children = {child.name.lower(): child for child in repo_path.iterdir() if child.is_file()}
+    children = {
+        child.name.lower(): child
+        for child in repo_path.iterdir()
+        if child.is_file() and not child.is_symlink()
+    }
     for candidate in README_CANDIDATE_NAMES:
         readme = children.get(candidate.lower())
         if readme is not None:
@@ -206,15 +213,23 @@ def select_source_paths(repo_path: Path, *, limit: int = MAX_SOURCE_FILES) -> tu
 
 def iter_repository_files(repo_path: Path) -> tuple[Path, ...]:
     files: list[Path] = []
-    for path in sorted(repo_path.rglob("*")):
-        if not path.is_file():
-            continue
-        relative = path.relative_to(repo_path)
-        if any(part in IGNORED_DIRECTORY_NAMES for part in relative.parts[:-1]):
-            continue
-        if _is_secret_like(relative):
-            continue
-        files.append(path)
+    for root, dirnames, filenames in os.walk(repo_path, topdown=True, followlinks=False):
+        current_root = Path(root)
+        dirnames[:] = [
+            name
+            for name in sorted(dirnames)
+            if name not in IGNORED_DIRECTORY_NAMES and not (current_root / name).is_symlink()
+        ]
+        for filename in sorted(filenames):
+            candidate = current_root / filename
+            relative = candidate.relative_to(repo_path)
+            if candidate.is_symlink():
+                continue
+            if any(part in IGNORED_DIRECTORY_NAMES for part in relative.parts[:-1]):
+                continue
+            if _is_secret_like(relative):
+                continue
+            files.append(candidate)
     return tuple(files)
 
 

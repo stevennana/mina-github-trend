@@ -48,6 +48,10 @@ class WorkspaceInspectionService:
     def create_run_workspace(self, run_id: str) -> Path:
         self.settings.service.workspace_root.mkdir(parents=True, exist_ok=True)
         workspace_path = self.settings.service.workspace_root / run_id
+        root = self.settings.service.workspace_root.resolve()
+        target = workspace_path.resolve(strict=False)
+        if target == root or not target.is_relative_to(root):
+            raise ValueError(f"Run id escapes workspace root: {run_id}")
         workspace_path.mkdir(parents=True, exist_ok=False)
         return workspace_path
 

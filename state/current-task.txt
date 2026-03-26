@@ -1,1 +1,1 @@
-018-workspace-management-static-inspection-first-vertical-slice
+019-workspace-management-static-inspection-acceptance-and-edge-coverage

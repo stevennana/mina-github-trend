@@ -64,3 +64,48 @@ def test_workspace_cleanup_refuses_to_remove_paths_outside_workspace_root(
 
     with pytest.raises(ValueError, match="Refusing to remove unmanaged workspace path"):
         service.cleanup_workspace(unmanaged)
+
+
+def test_create_run_workspace_rejects_run_ids_that_escape_workspace_root(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "config.toml"
+    config_path.write_text("", encoding="utf-8")
+    monkeypatch.setenv("LLM_BASE", "https://llm.example.com/v1")
+    monkeypatch.setenv("TOKEN", "secret-token")
+    monkeypatch.setenv("MODEL", "gpt-test")
+    monkeypatch.setenv("SITE_URL", "https://notes.example.com")
+    monkeypatch.setenv("API_KEY", "secret-key")
+
+    settings = load_settings(config_path)
+    settings.service.workspace_root = tmp_path / "workspaces"
+    service = WorkspaceInspectionService(settings)
+
+    with pytest.raises(ValueError, match="Run id escapes workspace root"):
+        service.create_run_workspace("../outside")
+
+
+def test_workspace_domain_ignores_symlinked_entries(
+    tmp_path: Path,
+) -> None:
+    repo_path = tmp_path / "repo"
+    outside_path = tmp_path / "outside"
+    repo_path.mkdir()
+    outside_path.mkdir()
+    (outside_path / "README.md").write_text("# Outside\n", encoding="utf-8")
+    (outside_path / "pyproject.toml").write_text("[project]\nname='outside'\n", encoding="utf-8")
+    (outside_path / "leaked.py").write_text("print('outside')\n", encoding="utf-8")
+    (repo_path / "README.md").symlink_to(outside_path / "README.md")
+    (repo_path / "pyproject.toml").symlink_to(outside_path / "pyproject.toml")
+    (repo_path / "linked.py").symlink_to(outside_path / "leaked.py")
+
+    readme = find_readme(repo_path)
+    manifests = select_manifest_paths(repo_path)
+    source_files = select_source_paths(repo_path)
+    tree_summary = build_tree_summary(repo_path)
+
+    assert readme is None
+    assert manifests == ()
+    assert source_files == ()
+    assert tree_summary == ()
