@@ -313,7 +313,21 @@ def test_trigger_with_local_repo_candidate_retains_editorial_artifacts_and_clean
             },
         ],
     )
+    minakeep_fixture_path = _write_minakeep_fixture(
+        tmp_path,
+        [
+            {
+                "note": {
+                    "id": "note-should-not-be-created",
+                    "isPublished": False,
+                },
+                "ownerUrl": "https://notes.example.com/@owner/note-should-not-be-created",
+                "publicUrl": None,
+            }
+        ],
+    )
     _set_env(monkeypatch, tmp_path, config_path, llm_base=llm_fixture_path.as_uri())
+    monkeypatch.setenv("SITE_URL", minakeep_fixture_path.as_uri())
 
     init_result = runner.invoke(app, ["init", "--config", str(config_path)])
     assert init_result.exit_code == 0
@@ -366,6 +380,7 @@ def test_trigger_with_local_repo_candidate_retains_editorial_artifacts_and_clean
         assert (artifacts_dir / runs[0].run_id / "editorial-input.json").is_file()
         assert (artifacts_dir / runs[0].run_id / "analysis.json").is_file()
         assert len(_read_llm_fixture_requests(llm_fixture_path)) == 2
+        assert _read_minakeep_fixture_requests(minakeep_fixture_path) == []
         assert "AI disclaimer" in Path(runs[0].note_path).read_text(encoding="utf-8")
 
         status_result = runner.invoke(app, ["status", "--config", str(config_path)])

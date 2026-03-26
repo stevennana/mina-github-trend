@@ -5,20 +5,17 @@ Read these documents before deciding:
 - ARCHITECTURE.md
 - docs/CLI_SURFACE.md
 - docs/product-specs/minakeep-publishing-run-history.md
-- docs/exec-plans/active/024-minakeep-publishing-run-history-first-vertical-slice.md
+- docs/exec-plans/active/025-minakeep-publishing-run-history-acceptance-and-edge-coverage.md
 
-Current task id: 024-minakeep-publishing-run-history-first-vertical-slice
-Current task title: Minakeep publishing and run history: First Vertical Slice
+Current task id: 025-minakeep-publishing-run-history-acceptance-and-edge-coverage
+Current task title: Minakeep publishing and run history: Acceptance And Edge Coverage
 
 Objective:
-Implement the first promotion-ready minakeep publishing and run history slice.
+Close the remaining minakeep publishing and run history acceptance, edge-case, and coverage gaps.
 
 Scope:
-- build a publisher request for `POST /api/open/notes` using `title`, `markdown`, and optional `isPublished` only
-- read `API_KEY` and `SITE_URL` from the configuration layer without committing them to tracked files
-- create private Minakeep notes by default on real runs and skip remote publication on dry-runs
-- persist note id, owner URL, public URL, run metadata, repository history, and final errors
-- mark repositories as introduced only after successful publication
+- close the remaining acceptance and edge-case gaps for minakeep publishing and run history
+- make the remaining minakeep publishing and run history acceptance criteria and edge handling explicit in implementation and docs
 
 Out of scope:
 - unrelated feature fronts
@@ -26,22 +23,22 @@ Out of scope:
 - other planned minakeep publishing and run history slices outside this task
 
 Exit criteria:
-1. successful publication records the repository as introduced
-2. failed publication does not mark the repository as introduced
-3. The task's required checks pass.
+1. dry-runs preserve artifacts and run history without contacting the Minakeep API
+2. The task's required checks pass.
 
 Evaluator notes:
+Promote only when the remaining acceptance and edge-case gaps for minakeep publishing and run history are closed in substance.
 Promote only when the minakeep publishing and run history behavior works end-to-end in substance.
 
 Deterministic check summary:
 {
-  "checked_at": "2026-03-26T19:14:10.967Z",
-  "task_id": "024-minakeep-publishing-run-history-first-vertical-slice",
+  "checked_at": "2026-03-26T19:22:50.287Z",
+  "task_id": "025-minakeep-publishing-run-history-acceptance-and-edge-coverage",
   "commands": [
     {
       "command": "make verify",
       "ok": true,
-      "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 26 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 24 items\n\ntests/unit/test_config.py .                                              [  4%]\ntests/unit/test_discovery_selection.py ........                          [ 37%]\ntests/unit/test_editorial_artifacts.py ..                                [ 45%]\ntests/unit/test_publication_contracts.py ...                             [ 58%]\ntests/unit/test_publication_service.py .....                             [ 79%]\ntests/unit/test_workspace_inspection.py .....                            [100%]\n\n============================== 24 passed in 0.09s ==============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 19 items\n\ntests/integration/test_foundation_service.py ...................         [100%]\n\n============================== 19 passed in 0.86s ==============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 13 items\n\ntests/e2e/test_cli_foundation.py .............                           [100%]\n\n============================= 13 passed in 49.86s ==============================\n"
+      "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 26 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 24 items\n\ntests/unit/test_config.py .                                              [  4%]\ntests/unit/test_discovery_selection.py ........                          [ 37%]\ntests/unit/test_editorial_artifacts.py ..                                [ 45%]\ntests/unit/test_publication_contracts.py ...                             [ 58%]\ntests/unit/test_publication_service.py .....                             [ 79%]\ntests/unit/test_workspace_inspection.py .....                            [100%]\n\n============================== 24 passed in 0.08s ==============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 19 items\n\ntests/integration/test_foundation_service.py ...................         [100%]\n\n============================== 19 passed in 0.84s ==============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 13 items\n\ntests/e2e/test_cli_foundation.py .............                           [100%]\n\n============================= 13 passed in 48.67s ==============================\n"
     }
   ],
   "missing_files": [],
@@ -49,9 +46,9 @@ Deterministic check summary:
 }
 
 Worker handoff summary from the last run:
-Implemented task `024` in the existing publication/history path rather than adding a parallel flow. The worker now publishes real runs to Minakeep after retained-artifact generation, skips remote publication on dry-runs, persists published note metadata into run history, and marks repositories introduced only after successful publication. The main code changes are in [publication.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/application/publication.py), [minakeep_publisher.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/infrastructure/minakeep_publisher.py), and [main.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/worker/main.py). I also added focused coverage in [test_publication_service.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/unit/test_publication_service.py), [test_foundation_service.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/integration/test_foundation_service.py), and [test_cli_foundation.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/e2e/test_cli_foundation.py), updated the task log in [024-minakeep-publishing-run-history-first-vertical-slice.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/exec-plans/active/024-minakeep-publishing-run-history-first-vertical-slice.md), and wrote the operator handoff to [last-result.txt](/Users/stevenna/PycharmProjects/mina-github-trend/state/last-result.txt).
+Closed the remaining acceptance gap by making the dry-run no-contact contract explicit and test-proven. I tightened the dry-run coverage in [tests/e2e/test_cli_foundation.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/e2e/test_cli_foundation.py) and [tests/integration/test_foundation_service.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/integration/test_foundation_service.py) so a configured Minakeep publisher still receives zero requests during `--dry-run` while artifacts and run history are retained. I also updated the feature spec in [docs/product-specs/minakeep-publishing-run-history.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/product-specs/minakeep-publishing-run-history.md) and logged the work in [docs/exec-plans/active/025-minakeep-publishing-run-history-acceptance-and-edge-coverage.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/exec-plans/active/025-minakeep-publishing-run-history-acceptance-and-edge-coverage.md).
 
-The exit criteria appear satisfied: successful publication marks the repository introduced, failed publication leaves it unintroduced, and `UV_CACHE_DIR=$PWD/.uv-cache make verify` passed.
+`make verify` passed, so the stated exit criteria appear satisfied. I also wrote the operator handoff summary to [state/last-result.txt](/Users/stevenna/PycharmProjects/mina-github-trend/state/last-result.txt).
 
 Your job:
 - inspect the repository and current implementation

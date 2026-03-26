@@ -1,16 +1,16 @@
 {
-  "checked_at": "2026-03-26T19:16:58.635Z",
-  "task_id": "024-minakeep-publishing-run-history-first-vertical-slice",
+  "checked_at": "2026-03-26T19:25:11.720Z",
+  "task_id": "025-minakeep-publishing-run-history-acceptance-and-edge-coverage",
   "status": "done",
   "promotion_eligible": true,
   "deterministic": {
-    "checked_at": "2026-03-26T19:14:10.967Z",
-    "task_id": "024-minakeep-publishing-run-history-first-vertical-slice",
+    "checked_at": "2026-03-26T19:22:50.287Z",
+    "task_id": "025-minakeep-publishing-run-history-acceptance-and-edge-coverage",
     "commands": [
       {
         "command": "make verify",
         "ok": true,
-        "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 26 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 24 items\n\ntests/unit/test_config.py .                                              [  4%]\ntests/unit/test_discovery_selection.py ........                          [ 37%]\ntests/unit/test_editorial_artifacts.py ..                                [ 45%]\ntests/unit/test_publication_contracts.py ...                             [ 58%]\ntests/unit/test_publication_service.py .....                             [ 79%]\ntests/unit/test_workspace_inspection.py .....                            [100%]\n\n============================== 24 passed in 0.09s ==============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 19 items\n\ntests/integration/test_foundation_service.py ...................         [100%]\n\n============================== 19 passed in 0.86s ==============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 13 items\n\ntests/e2e/test_cli_foundation.py .............                           [100%]\n\n============================= 13 passed in 49.86s ==============================\n"
+        "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 26 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 24 items\n\ntests/unit/test_config.py .                                              [  4%]\ntests/unit/test_discovery_selection.py ........                          [ 37%]\ntests/unit/test_editorial_artifacts.py ..                                [ 45%]\ntests/unit/test_publication_contracts.py ...                             [ 58%]\ntests/unit/test_publication_service.py .....                             [ 79%]\ntests/unit/test_workspace_inspection.py .....                            [100%]\n\n============================== 24 passed in 0.08s ==============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 19 items\n\ntests/integration/test_foundation_service.py ...................         [100%]\n\n============================== 19 passed in 0.84s ==============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 13 items\n\ntests/e2e/test_cli_foundation.py .............                           [100%]\n\n============================= 13 passed in 48.67s ==============================\n"
       }
     ],
     "missing_files": [],
@@ -19,15 +19,15 @@
   "llm": {
     "decision": "done",
     "recommend_promotion": true,
-    "confidence": 0.9,
-    "summary": "Task 024 is complete in substance. The implementation builds the Minakeep request with only `title`, `markdown`, and optional `isPublished`, loads `SITE_URL` and `API_KEY` through the settings layer from env-backed config, skips remote publication on dry-runs, persists run/publication metadata plus final errors, and marks repositories introduced only after successful publication. The inspected unit, integration, and CLI E2E coverage directly exercise both required introduction outcomes, and the provided `make verify` run passed.",
+    "confidence": 0.92,
+    "summary": "Task 025 is complete in substance. The implementation already enforces the dry-run skip-before-publication path in the worker, and the added integration and CLI E2E coverage now explicitly proves that a configured publisher is not called during `--dry-run` while retained artifacts and a run-history row are still persisted. The product spec and active exec plan were also updated to make that contract explicit, and `make verify` passed.",
     "satisfied_exit_criteria": [
-      "Successful publication records the repository as introduced.",
-      "Failed publication does not mark the repository as introduced.",
-      "The task's required check `make verify` passed."
+      "Dry-runs retain editorial artifacts and persist run history without contacting the Minakeep API, including when publisher settings are otherwise valid.",
+      "The task's required check `make verify` passed.",
+      "Minakeep publishing and run-history behavior is covered end-to-end in substance for dry-run, publish success, and publish failure paths."
     ],
     "missing_requirements": [],
     "human_review_triggers": []
   },
-  "summary": "Task 024 is complete in substance. The implementation builds the Minakeep request with only `title`, `markdown`, and optional `isPublished`, loads `SITE_URL` and `API_KEY` through the settings layer from env-backed config, skips remote publication on dry-runs, persists run/publication metadata plus final errors, and marks repositories introduced only after successful publication. The inspected unit, integration, and CLI E2E coverage directly exercise both required introduction outcomes, and the provided `make verify` run passed."
+  "summary": "Task 025 is complete in substance. The implementation already enforces the dry-run skip-before-publication path in the worker, and the added integration and CLI E2E coverage now explicitly proves that a configured publisher is not called during `--dry-run` while retained artifacts and a run-history row are still persisted. The product spec and active exec plan were also updated to make that contract explicit, and `make verify` passed."
 }

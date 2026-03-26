@@ -1,8 +1,8 @@
 {
-  "task_id": "024-minakeep-publishing-run-history-first-vertical-slice",
-  "started_at": "2026-03-27T03:59:17+09:00",
-  "artifact_dir": "state/artifacts/20260327T035917-024-minakeep-publishing-run-history-first-vertical-slice",
+  "task_id": "025-minakeep-publishing-run-history-acceptance-and-edge-coverage",
+  "started_at": "2026-03-27T04:17:29+09:00",
+  "artifact_dir": "state/artifacts/20260327T041729-025-minakeep-publishing-run-history-acceptance-and-edge-coverage",
   "phase": "commit",
   "status": "running",
-  "updated_at": "2026-03-26T19:16:58.735Z"
+  "updated_at": "2026-03-26T19:25:11.818Z"
 }

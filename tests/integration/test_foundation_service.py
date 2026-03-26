@@ -960,8 +960,11 @@ def test_worker_trigger_retains_editorial_artifacts_for_local_candidate_and_clea
     settings = load_settings(config_path)
     settings.service.data_dir = tmp_path / "data"
     settings.service.workspace_root = tmp_path / "workspaces"
+    settings.service.artifacts_dir = tmp_path / "artifacts"
     store = SqliteStore(settings.database_path)
     discovery_service = DiscoverySelectionService(store)
+    publication_port = FakePublicationPort()
+    publication_service = PublicationService(settings, publisher=publication_port)
     snapshot = RuntimeSnapshot(
         status="idle",
         current_step="discovery-selection",
@@ -993,8 +996,10 @@ def test_worker_trigger_retains_editorial_artifacts_for_local_candidate_and_clea
         store=store,
         discovery_service=discovery_service,
         update_snapshot=update_snapshot,
+        note_publisher=publication_service,
     )
     runs = store.list_runs(limit=5)
+    repository = store.get_repository("owner/fixture")
 
     assert response["ok"] is True
     assert "retained editorial artifacts for owner/fixture" in str(response["message"])
@@ -1008,6 +1013,11 @@ def test_worker_trigger_retains_editorial_artifacts_for_local_candidate_and_clea
     assert runs[0].status == "artifact-retained"
     assert runs[0].selected_repo == "owner/fixture"
     assert runs[0].note_path is not None
+    assert runs[0].published_note_id is None
+    assert repository is not None
+    assert repository.introduced_at is None
+    assert publication_port.calls == 0
+    assert publication_port.requests == []
     assert snapshot.current_step == "editorial-artifacts"
     assert snapshot.last_run_status == "artifact-retained"
     assert snapshot.message == "Editorial artifacts retained for owner/fixture."
