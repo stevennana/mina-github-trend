@@ -3,17 +3,20 @@ Read the following repository documents before making changes:
 - ARCHITECTURE.md
 - docs/CLI_SURFACE.md
 - docs/product-specs/trending-discovery-selection.md
-- docs/exec-plans/active/014-trending-discovery-selection-foundation.md
+- docs/exec-plans/active/015-trending-discovery-selection-first-vertical-slice.md
 
-Current task id: 014-trending-discovery-selection-foundation
-Current task title: Trending discovery and candidate selection: Foundation
+Current task id: 015-trending-discovery-selection-first-vertical-slice
+Current task title: Trending discovery and candidate selection: First Vertical Slice
 
 Objective:
-Prepare the minimum foundation needed to deliver the first trending discovery and candidate selection slice without broadening into the full feature.
+Implement the first promotion-ready trending discovery and candidate selection slice.
 
 Scope:
-- establish the minimum implementation and repo wiring needed for the first trending discovery and candidate selection slice
-- prepare the repo contracts, docs, and checks needed to deliver the first trending discovery and candidate selection path safely
+- fetch the GitHub Trending repositories page and capture raw fetch metadata
+- parse repository full names and URLs while preserving page order as rank
+- fail gracefully and log enough metadata when parsing breaks
+- compare candidates against persistent publication history and retry cooldown state
+- select exactly one highest-ranked eligible repository or record a no-candidate result
 
 Out of scope:
 - unrelated feature fronts
@@ -21,14 +24,14 @@ Out of scope:
 - other planned trending discovery and candidate selection slices outside this task
 
 Exit criteria:
-1. The minimum enabling work for the first trending discovery and candidate selection slice is in place.
-2. The task's required checks pass.
+1. parser behavior is fixture-driven and resilient to expected markup variations
+2. published repositories are never selected again
+3. The task's required checks pass.
 
 Required checks:
 - make verify
 
 Evaluator notes:
-Promote only when the minimum enabling work for trending discovery and candidate selection is actually in place.
 Promote only when the trending discovery and candidate selection behavior works end-to-end in substance.
 
 Required repository artifacts for this task:
@@ -38,8 +41,7 @@ Required commands for this task:
 - make verify
 
 Previous known gaps from the last evaluation:
-- Add deterministic end-to-end proof for the real operator-facing foundation path, specifically `mghtrend trigger --candidates-file ...` against a running daemon, verifying the CLI/socket handoff and persisted selection result.
-- Demonstrate the trending discovery/selection foundation behavior end-to-end in substance, not only via a direct helper-level integration test.
+- none
 
 
 

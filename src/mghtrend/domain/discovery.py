@@ -49,6 +49,7 @@ class RepositoryRecord:
     last_seen_at: str
     last_seen_rank: int
     introduced_at: str | None = None
+    retry_after: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -62,6 +63,7 @@ class RepositoryRecord:
             last_seen_at=_required_str(payload, "last_seen_at"),
             last_seen_rank=_required_int(payload, "last_seen_rank"),
             introduced_at=_optional_str(payload, "introduced_at"),
+            retry_after=_optional_str(payload, "retry_after"),
         )
 
 
@@ -71,3 +73,25 @@ class SelectionDecision:
     skipped_full_names: tuple[str, ...]
     reason: str
 
+
+@dataclass(slots=True)
+class TrendingFetchMetadata:
+    requested_url: str
+    final_url: str
+    fetched_at: str
+    status_code: int
+    content_type: str | None
+    content_length: int
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(slots=True)
+class TrendingPage:
+    metadata: TrendingFetchMetadata
+    html: str
+
+
+class TrendingParseError(ValueError):
+    """Raised when the GitHub Trending page does not contain parseable repository rows."""

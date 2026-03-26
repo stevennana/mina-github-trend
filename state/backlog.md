@@ -4,8 +4,8 @@
 - [x] 011-daemon-lifecycle-control-plane-foundation — Daemon lifecycle and control plane: Foundation
 - [x] 012-daemon-lifecycle-control-plane-first-vertical-slice — Daemon lifecycle and control plane: First Vertical Slice
 - [x] 013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage — Daemon lifecycle and control plane: Acceptance And Edge Coverage
-- [ ] 014-trending-discovery-selection-foundation — Trending discovery and candidate selection: Foundation ← current
-- [ ] 015-trending-discovery-selection-first-vertical-slice — Trending discovery and candidate selection: First Vertical Slice
+- [x] 014-trending-discovery-selection-foundation — Trending discovery and candidate selection: Foundation
+- [ ] 015-trending-discovery-selection-first-vertical-slice — Trending discovery and candidate selection: First Vertical Slice ← current
 - [ ] 016-trending-discovery-selection-acceptance-and-edge-coverage — Trending discovery and candidate selection: Acceptance And Edge Coverage
 - [ ] 017-workspace-management-static-inspection-foundation — Workspace management and static repository inspection: Foundation
 - [ ] 018-workspace-management-static-inspection-first-vertical-slice — Workspace management and static repository inspection: First Vertical Slice

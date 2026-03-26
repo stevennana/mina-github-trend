@@ -1,6 +1,6 @@
 # Generated DB Schema
 
-Bootstrap foundation schema lives in SQLite and currently includes:
+Current SQLite schema includes:
 
 ## `runtime_state`
 
@@ -29,5 +29,6 @@ Used for the persisted daemon snapshot, including PID, current step, next run, l
 - `last_seen_at` text
 - `last_seen_rank` integer
 - `introduced_at` text nullable
+- `retry_after` text nullable
 
-This foundation table tracks discovery/selection history early enough for ranking and duplicate suppression, while later publication slices can extend repository history with note metadata.
+This table tracks discovery/selection history, duplicate suppression, and persisted retry cooldown state early enough for ranked candidate selection while later publication slices can extend repository history with note metadata.

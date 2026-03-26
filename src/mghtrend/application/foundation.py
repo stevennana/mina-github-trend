@@ -61,13 +61,10 @@ class FoundationService:
             status=status,
             pid=pid,
             started_at=utc_now(),
-            current_step="bootstrap-foundation",
+            current_step="discovery-selection",
             next_run_at=self.compute_next_run_at(),
             socket_path=str(self.settings.socket_path),
-            message=(
-                message
-                or "Bootstrap foundation ready; feature slices remain in the Ralph queue."
-            ),
+            message=message or "Daemon is ready for GitHub Trending discovery.",
         )
         self.store.save_snapshot(snapshot)
         return snapshot

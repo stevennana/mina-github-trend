@@ -8,14 +8,19 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 from threading import Event, Lock
+from typing import Protocol
 from uuid import uuid4
 
 from mghtrend.application.discovery import DiscoverySelectionService
 from mghtrend.application.foundation import FoundationService
 from mghtrend.config import Settings, load_settings
-from mghtrend.domain.discovery import TrendingCandidate
+from mghtrend.domain.discovery import TrendingCandidate, TrendingFetchMetadata, TrendingPage
 from mghtrend.domain.runtime import RunRecord, RuntimeSnapshot, utc_now
 from mghtrend.infrastructure.control_socket import ControlSocketServer
+from mghtrend.infrastructure.github_trending import (
+    GitHubTrendingFetcher,
+    parse_trending_repositories,
+)
 from mghtrend.infrastructure.logging import configure_logging
 from mghtrend.infrastructure.sqlite_store import SqliteStore
 
@@ -59,10 +64,10 @@ def _write_heartbeat(settings: Settings) -> None:
     settings.heartbeat_file.write_text(f"{time.time():.6f}\n", encoding="utf-8")
 
 
-def _load_trigger_candidates(payload: dict[str, object]) -> list[TrendingCandidate]:
+def _load_trigger_candidates(payload: dict[str, object]) -> list[TrendingCandidate] | None:
     raw_candidates = payload.get("candidates")
     if raw_candidates is None:
-        return []
+        return None
     if not isinstance(raw_candidates, list):
         raise TypeError("candidates must be a JSON array of objects")
 
@@ -74,50 +79,84 @@ def _load_trigger_candidates(payload: dict[str, object]) -> list[TrendingCandida
     return candidates
 
 
-def _run_discovery_selection_foundation(
+class TrendingFetcher(Protocol):
+    def fetch(
+        self,
+        *,
+        url: str,
+        timeout_sec: int,
+    ) -> TrendingPage: ...
+
+
+class TrendingParser(Protocol):
+    def __call__(
+        self,
+        html: str,
+        *,
+        page_url: str,
+    ) -> tuple[TrendingCandidate, ...]: ...
+
+
+def _fetch_metadata_payload(metadata: TrendingFetchMetadata | None) -> dict[str, object] | None:
+    return metadata.to_dict() if metadata is not None else None
+
+
+def _format_fetch_metadata(metadata: TrendingFetchMetadata) -> str:
+    return (
+        f"url={metadata.final_url} status={metadata.status_code} "
+        f"content_type={metadata.content_type or '-'} bytes={metadata.content_length} "
+        f"fetched_at={metadata.fetched_at}"
+    )
+
+
+def _run_discovery_selection(
     payload: dict[str, object],
     *,
+    settings: Settings,
     store: SqliteStore,
     discovery_service: DiscoverySelectionService,
     update_snapshot: Callable[..., RuntimeSnapshot],
+    fetcher: TrendingFetcher | None = None,
+    parser: TrendingParser | None = None,
 ) -> dict[str, object]:
     try:
-        candidates = _load_trigger_candidates(payload)
+        injected_candidates = _load_trigger_candidates(payload)
     except (KeyError, TypeError, ValueError) as exc:
         return {"ok": False, "message": f"Invalid trigger candidates: {exc}"}
-
-    if not candidates:
-        update_snapshot(
-            status="idle",
-            current_step="bootstrap-foundation",
-            current_run_id=None,
-            current_repo=None,
-            message=(
-                "Manual trigger requires injected candidates until the live "
-                "GitHub Trending fetch/parser slice lands."
-            ),
-        )
-        return {
-            "ok": False,
-            "message": (
-                "No discovery candidates were provided. Use the foundation "
-                "candidate-input path for now."
-            ),
-        }
 
     dry_run = bool(payload.get("dry_run", False))
     run_id = f"manual-{uuid4().hex[:12]}"
     started_at = utc_now()
+    fetch_metadata: TrendingFetchMetadata | None = None
+    selection_input = (
+        f"{len(injected_candidates)} injected discovery candidates"
+        if injected_candidates is not None
+        else "GitHub Trending candidates"
+    )
     update_snapshot(
         status="running",
-        current_step="discovery-selection-foundation",
+        current_step="discovery-selection",
         current_run_id=run_id,
         current_repo=None,
-        message=f"Selecting from {len(candidates)} injected discovery candidates.",
+        message=f"Selecting from {selection_input}.",
         last_error=None,
     )
 
     try:
+        if injected_candidates is None:
+            page = (fetcher or GitHubTrendingFetcher()).fetch(
+                url=settings.github.trending_url,
+                timeout_sec=settings.github.request_timeout_sec,
+            )
+            fetch_metadata = page.metadata
+            logging.info("Fetched GitHub Trending page: %s", _format_fetch_metadata(fetch_metadata))
+            candidates = (parser or parse_trending_repositories)(
+                page.html,
+                page_url=page.metadata.final_url,
+            )
+        else:
+            candidates = tuple(injected_candidates)
+
         decision = discovery_service.observe_and_select(candidates, seen_at=started_at)
         selected = decision.selected
         run_status = "selected" if selected is not None else "no-candidate"
@@ -133,6 +172,9 @@ def _run_discovery_selection_foundation(
             )
         )
     except Exception as exc:  # pragma: no cover - defensive
+        error_message = str(exc)
+        if fetch_metadata is not None:
+            error_message = f"{error_message} ({_format_fetch_metadata(fetch_metadata)})"
         store.append_run(
             RunRecord(
                 run_id=run_id,
@@ -140,34 +182,45 @@ def _run_discovery_selection_foundation(
                 status="failed",
                 started_at=started_at,
                 ended_at=utc_now(),
-                error_message=str(exc),
+                error_message=error_message,
             )
         )
         update_snapshot(
             status="idle",
-            current_step="bootstrap-foundation",
+            current_step="discovery-selection",
             current_run_id=None,
             current_repo=None,
             last_run_status="failed",
-            last_error=str(exc),
-            message="Discovery selection foundation failed.",
+            last_error=error_message,
+            message="Trending discovery and selection failed.",
         )
-        logging.exception("Discovery selection foundation trigger failed.")
-        return {"ok": False, "message": f"Discovery selection failed: {exc}"}
+        if fetch_metadata is None:
+            logging.exception("Trending discovery and selection trigger failed.")
+        else:
+            logging.exception(
+                "Trending discovery and selection trigger failed after fetch: %s",
+                _format_fetch_metadata(fetch_metadata),
+            )
+        return {
+            "ok": False,
+            "message": f"Discovery selection failed: {error_message}",
+            "fetch": _fetch_metadata_payload(fetch_metadata),
+        }
 
     if selected is None:
         update_snapshot(
             status="idle",
-            current_step="bootstrap-foundation",
+            current_step="discovery-selection",
             current_run_id=None,
             current_repo=None,
             last_run_status=run_status,
             last_error=None,
-            message="Discovery selection foundation found no eligible candidate.",
+            message="Trending discovery found no eligible candidate.",
         )
         return {
             "ok": True,
             "message": "Trigger accepted; no eligible repository was selected.",
+            "fetch": _fetch_metadata_payload(fetch_metadata),
             "decision": {
                 "reason": decision.reason,
                 "selected": None,
@@ -177,15 +230,12 @@ def _run_discovery_selection_foundation(
 
     update_snapshot(
         status="idle",
-        current_step="bootstrap-foundation",
+        current_step="discovery-selection",
         current_run_id=None,
         current_repo=None,
         last_run_status=run_status,
         last_error=None,
-        message=(
-            "Discovery selection foundation selected "
-            f"{selected.full_name} at rank {selected.rank}."
-        ),
+        message=f"Trending discovery selected {selected.full_name} at rank {selected.rank}.",
     )
     return {
         "ok": True,
@@ -193,6 +243,7 @@ def _run_discovery_selection_foundation(
             "Trigger accepted; selected "
             f"{selected.full_name} at rank {selected.rank}."
         ),
+        "fetch": _fetch_metadata_payload(fetch_metadata),
         "decision": {
             "reason": decision.reason,
             "selected": selected.to_dict(),
@@ -212,9 +263,7 @@ def _serve_daemon(settings: Settings, service: FoundationService) -> int:
         message="Daemon is starting.",
     )
     snapshot.status = "idle"
-    snapshot.message = (
-        "Bootstrap foundation daemon is running; feature slices remain queued."
-    )
+    snapshot.message = "Daemon is running and ready for GitHub Trending discovery."
     store.save_snapshot(snapshot)
     settings.pid_file.write_text(f"{os.getpid()}\n", encoding="utf-8")
     _write_heartbeat(settings)
@@ -249,8 +298,9 @@ def _serve_daemon(settings: Settings, service: FoundationService) -> int:
             stop_event.set()
             return {"ok": True, "message": "Stop requested."}
         if command == "trigger":
-            return _run_discovery_selection_foundation(
+            return _run_discovery_selection(
                 payload,
+                settings=settings,
                 store=store,
                 discovery_service=discovery_service,
                 update_snapshot=update_snapshot,
@@ -293,7 +343,7 @@ def _serve_daemon(settings: Settings, service: FoundationService) -> int:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Run the daemon foundation worker loop.")
+    parser = argparse.ArgumentParser(description="Run the daemon worker loop.")
     parser.add_argument("--config", type=Path, help="Optional TOML config path.")
     parser.add_argument(
         "--serve",

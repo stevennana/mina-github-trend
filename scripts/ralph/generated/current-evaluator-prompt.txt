@@ -5,17 +5,20 @@ Read these documents before deciding:
 - ARCHITECTURE.md
 - docs/CLI_SURFACE.md
 - docs/product-specs/trending-discovery-selection.md
-- docs/exec-plans/active/014-trending-discovery-selection-foundation.md
+- docs/exec-plans/active/015-trending-discovery-selection-first-vertical-slice.md
 
-Current task id: 014-trending-discovery-selection-foundation
-Current task title: Trending discovery and candidate selection: Foundation
+Current task id: 015-trending-discovery-selection-first-vertical-slice
+Current task title: Trending discovery and candidate selection: First Vertical Slice
 
 Objective:
-Prepare the minimum foundation needed to deliver the first trending discovery and candidate selection slice without broadening into the full feature.
+Implement the first promotion-ready trending discovery and candidate selection slice.
 
 Scope:
-- establish the minimum implementation and repo wiring needed for the first trending discovery and candidate selection slice
-- prepare the repo contracts, docs, and checks needed to deliver the first trending discovery and candidate selection path safely
+- fetch the GitHub Trending repositories page and capture raw fetch metadata
+- parse repository full names and URLs while preserving page order as rank
+- fail gracefully and log enough metadata when parsing breaks
+- compare candidates against persistent publication history and retry cooldown state
+- select exactly one highest-ranked eligible repository or record a no-candidate result
 
 Out of scope:
 - unrelated feature fronts
@@ -23,22 +26,22 @@ Out of scope:
 - other planned trending discovery and candidate selection slices outside this task
 
 Exit criteria:
-1. The minimum enabling work for the first trending discovery and candidate selection slice is in place.
-2. The task's required checks pass.
+1. parser behavior is fixture-driven and resilient to expected markup variations
+2. published repositories are never selected again
+3. The task's required checks pass.
 
 Evaluator notes:
-Promote only when the minimum enabling work for trending discovery and candidate selection is actually in place.
 Promote only when the trending discovery and candidate selection behavior works end-to-end in substance.
 
 Deterministic check summary:
 {
-  "checked_at": "2026-03-26T16:13:41.264Z",
-  "task_id": "014-trending-discovery-selection-foundation",
+  "checked_at": "2026-03-26T16:33:25.445Z",
+  "task_id": "015-trending-discovery-selection-first-vertical-slice",
   "commands": [
     {
       "command": "make verify",
       "ok": true,
-      "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 17 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 4 items\n\ntests/unit/test_config.py .                                              [ 25%]\ntests/unit/test_discovery_selection.py ...                               [100%]\n\n============================== 4 passed in 0.05s ===============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 6 items\n\ntests/integration/test_foundation_service.py ......                      [100%]\n\n============================== 6 passed in 0.10s ===============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 7 items\n\ntests/e2e/test_cli_foundation.py .......                                 [100%]\n\n============================== 7 passed in 28.82s ==============================\n"
+      "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 18 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 7 items\n\ntests/unit/test_config.py .                                              [ 14%]\ntests/unit/test_discovery_selection.py ......                            [100%]\n\n============================== 7 passed in 0.07s ===============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 8 items\n\ntests/integration/test_foundation_service.py ........                    [100%]\n\n============================== 8 passed in 0.12s ===============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 8 items\n\ntests/e2e/test_cli_foundation.py ........                                [100%]\n\n============================== 8 passed in 33.41s ==============================\n"
     }
   ],
   "missing_files": [],
@@ -46,11 +49,11 @@ Deterministic check summary:
 }
 
 Worker handoff summary from the last run:
-Added the missing operator-facing proof for task 014. The main change is in [control_socket.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/infrastructure/control_socket.py#L13), where the existing control-plane abstraction now keeps Unix sockets as the normal path and falls back internally in restricted environments so daemon commands still work here. I also updated cleanup/runtime wiring in [foundation.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/application/foundation.py#L197), [app.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/cli/app.py#L67), and [main.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/worker/main.py#L274) to use that abstraction consistently.
+Implemented the first discovery/selection vertical slice in [worker/main.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/worker/main.py), [github_trending.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/infrastructure/github_trending.py), [application/discovery.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/application/discovery.py), and [sqlite_store.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/infrastructure/sqlite_store.py). The daemon now fetches GitHub Trending by default, captures fetch metadata, parses ranked repository candidates from fixture-covered markup variants, fails cleanly with logged fetch context when parsing breaks, suppresses already introduced repos, and also respects persisted retry cooldown state. The deterministic `--candidates-file` path remains available.
 
-The evaluator gap is now covered by the new CLI E2E in [test_cli_foundation.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/e2e/test_cli_foundation.py#L135), which runs `mghtrend trigger --dry-run --candidates-file ...` against a running daemon and verifies both the accepted trigger response and persisted operator-visible history/state. I updated the task log in [014-trending-discovery-selection-foundation.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/exec-plans/active/014-trending-discovery-selection-foundation.md#L56), noted the restricted-environment control-plane behavior in [CLI_SURFACE.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/CLI_SURFACE.md#L67), and wrote the operator handoff summary to [last-result.txt](/Users/stevenna/PycharmProjects/mina-github-trend/state/last-result.txt#L1).
+Coverage and docs were updated in [test_discovery_selection.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/unit/test_discovery_selection.py), [test_foundation_service.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/integration/test_foundation_service.py), [test_cli_foundation.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/e2e/test_cli_foundation.py), [docs/CLI_SURFACE.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/CLI_SURFACE.md), [docs/generated/db-schema.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/generated/db-schema.md), and the active task log in [015-trending-discovery-selection-first-vertical-slice.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/exec-plans/active/015-trending-discovery-selection-first-vertical-slice.md). I also wrote the operator handoff to [state/last-result.txt](/Users/stevenna/PycharmProjects/mina-github-trend/state/last-result.txt).
 
-`make verify` passed, so the task exit criteria appear satisfied. Unrelated pre-existing changes in `scripts/ralph/generated/current-task-prompt.txt`, `state/current-cycle.json`, and `state/run-log.md` were left untouched.
+`make verify` passed. Exit criteria appear satisfied, and nothing remains for this task.
 
 Your job:
 - inspect the repository and current implementation

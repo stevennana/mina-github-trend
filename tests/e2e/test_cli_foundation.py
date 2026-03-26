@@ -16,6 +16,7 @@ from typer.testing import CliRunner
 from mghtrend.cli.app import app
 
 runner = CliRunner()
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 
 
 def _set_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, config_path: Path) -> None:
@@ -74,6 +75,15 @@ def _heartbeat_fresh(heartbeat_file: Path, *, max_age_seconds: float = 3.0) -> b
     return age_seconds <= max_age_seconds
 
 
+def _set_trending_url(config_path: Path, trending_url: str) -> None:
+    content = config_path.read_text(encoding="utf-8")
+    updated = content.replace(
+        'trending_url = "https://github.com/trending"',
+        f'trending_url = "{trending_url}"',
+    )
+    config_path.write_text(updated, encoding="utf-8")
+
+
 @pytest.mark.e2e
 def test_cli_init_validate_and_show_config(
     tmp_path: Path,
@@ -116,12 +126,12 @@ def test_background_daemon_lifecycle(
         assert status_result.exit_code == 0
         assert "Daemon status" in status_result.stdout
         assert "idle" in status_result.stdout
-        assert "bootstrap-foundation" in status_result.stdout
+        assert "discovery-selection" in status_result.stdout
 
         current_result = runner.invoke(app, ["current", "--config", str(config_path)])
         assert current_result.exit_code == 0
         assert "Current activity" in current_result.stdout
-        assert "bootstrap-foundation" in current_result.stdout
+        assert "discovery-selection" in current_result.stdout
     finally:
         stop_result = runner.invoke(app, ["stop", "--config", str(config_path)])
         assert stop_result.exit_code == 0
@@ -192,7 +202,54 @@ def test_trigger_with_candidates_file_reaches_daemon_and_persists_selection_hist
         assert status_result.exit_code == 0
         assert "idle" in status_result.stdout
         assert "selected" in status_result.stdout
-        assert "bootstrap-foundation" in status_result.stdout
+        assert "discovery-selection" in status_result.stdout
+    finally:
+        stop_result = runner.invoke(app, ["stop", "--config", str(config_path)])
+        assert stop_result.exit_code == 0
+        _wait_until(lambda: not pid_file.exists())
+
+
+@pytest.mark.e2e
+def test_trigger_without_candidates_file_fetches_mock_trending_page_and_persists_selection(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "config" / "mghtrend.toml"
+    pid_file = tmp_path / "runtime" / "mghtrend.pid"
+    _set_env(monkeypatch, tmp_path, config_path)
+
+    init_result = runner.invoke(app, ["init", "--config", str(config_path)])
+    assert init_result.exit_code == 0
+    _set_trending_url(config_path, (FIXTURES / "trending-live.html").as_uri())
+
+    try:
+        start_result = runner.invoke(app, ["start", "--config", str(config_path)])
+        assert start_result.exit_code == 0
+        _wait_until(pid_file.exists)
+
+        trigger_result = runner.invoke(
+            app,
+            [
+                "trigger",
+                "--config",
+                str(config_path),
+                "--dry-run",
+            ],
+        )
+        assert trigger_result.exit_code == 0
+        assert "selected owner-one/project-alpha at rank 1" in trigger_result.stdout
+
+        history_result = runner.invoke(app, ["history", "--config", str(config_path)])
+        assert history_result.exit_code == 0
+        assert "manual-dry-run" in history_result.stdout
+        assert "selected" in history_result.stdout
+        assert "owner-one/pro" in history_result.stdout
+
+        status_result = runner.invoke(app, ["status", "--config", str(config_path)])
+        assert status_result.exit_code == 0
+        assert "idle" in status_result.stdout
+        assert "selected" in status_result.stdout
+        assert "discovery-selection" in status_result.stdout
     finally:
         stop_result = runner.invoke(app, ["stop", "--config", str(config_path)])
         assert stop_result.exit_code == 0
@@ -267,7 +324,7 @@ def test_foreground_daemon_exposes_status_current_and_stop(
         current_result = runner.invoke(app, ["current", "--config", str(config_path)])
         assert current_result.exit_code == 0
         assert "Current activity" in current_result.stdout
-        assert "bootstrap-foundation" in current_result.stdout
+        assert "discovery-selection" in current_result.stdout
 
         stop_result = runner.invoke(app, ["stop", "--config", str(config_path)])
         assert stop_result.exit_code == 0

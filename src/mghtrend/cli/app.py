@@ -22,7 +22,7 @@ from mghtrend.infrastructure.control_socket import control_endpoint_files, send_
 from mghtrend.worker.main import run_worker
 
 app = typer.Typer(
-    help="Operate the mina-github-trend daemon foundation.",
+    help="Operate the mina-github-trend daemon.",
     no_args_is_help=True,
     pretty_exceptions_enable=False,
 )
@@ -34,7 +34,7 @@ DRY_RUN_OPTION = typer.Option(False, "--dry-run", help="Request a dry-run trigge
 CANDIDATES_FILE_OPTION = typer.Option(
     None,
     "--candidates-file",
-    help="Optional JSON file with injected discovery candidates for the foundation slice.",
+    help="Optional JSON file with injected discovery candidates for deterministic runs.",
 )
 REPO_OPTION = typer.Option(None, "--repo", help="Filter by repository full name.")
 FOLLOW_OPTION = typer.Option(False, "--follow", help="Follow appended log lines.")
@@ -221,7 +221,7 @@ def show_config(config: Path | None = CONFIG_OPTION) -> None:
 
 @app.command()
 def doctor(config: Path | None = CONFIG_OPTION) -> None:
-    """Print the current foundation and runtime status."""
+    """Print the current runtime status."""
     settings, service = _load_runtime(config)
     report = service.doctor_report()
     result = report["validation"]

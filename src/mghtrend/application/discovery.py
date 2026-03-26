@@ -16,6 +16,8 @@ class SelectionStore(Protocol):
 
     def list_introduced_repositories(self) -> set[str]: ...
 
+    def list_retry_suppressed_repositories(self, *, as_of: str) -> set[str]: ...
+
 
 class DiscoverySelectionService:
     def __init__(self, store: SelectionStore) -> None:
@@ -29,7 +31,7 @@ class DiscoverySelectionService:
     ) -> SelectionDecision:
         materialized_candidates = tuple(candidates)
         self.remember_candidates(materialized_candidates, seen_at=seen_at)
-        return self.select_candidate(materialized_candidates)
+        return self.select_candidate(materialized_candidates, seen_at=seen_at)
 
     def remember_candidates(
         self,
@@ -43,11 +45,14 @@ class DiscoverySelectionService:
     def select_candidate(
         self,
         candidates: Iterable[TrendingCandidate],
+        *,
+        seen_at: str,
     ) -> SelectionDecision:
         introduced = self.store.list_introduced_repositories()
+        suppressed = self.store.list_retry_suppressed_repositories(as_of=seen_at)
         skipped: list[str] = []
         for candidate in candidates:
-            if candidate.full_name in introduced:
+            if candidate.full_name in introduced or candidate.full_name in suppressed:
                 skipped.append(candidate.full_name)
                 continue
             return SelectionDecision(

@@ -2,16 +2,38 @@ from __future__ import annotations
 
 import os
 from datetime import datetime, timedelta
+from pathlib import Path
 
 import pytest
 
 from mghtrend.application.discovery import DiscoverySelectionService
 from mghtrend.application.foundation import FoundationService
 from mghtrend.config import load_settings
-from mghtrend.domain.discovery import TrendingCandidate
+from mghtrend.domain.discovery import TrendingCandidate, TrendingFetchMetadata, TrendingPage
 from mghtrend.domain.runtime import RunRecord, RuntimeSnapshot, utc_now
 from mghtrend.infrastructure.sqlite_store import SqliteStore
-from mghtrend.worker.main import _run_discovery_selection_foundation
+from mghtrend.worker.main import _run_discovery_selection
+
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
+
+
+class FakeTrendingFetcher:
+    def __init__(self, html: str) -> None:
+        self.html = html
+
+    def fetch(self, *, url: str, timeout_sec: int) -> TrendingPage:
+        assert timeout_sec > 0
+        return TrendingPage(
+            metadata=TrendingFetchMetadata(
+                requested_url=url,
+                final_url=url,
+                fetched_at="2026-03-27T00:00:00+00:00",
+                status_code=200,
+                content_type="text/html",
+                content_length=len(self.html.encode("utf-8")),
+            ),
+            html=self.html,
+        )
 
 
 @pytest.mark.integration
@@ -223,7 +245,66 @@ def test_discovery_selection_service_uses_sqlite_store_for_observation_and_suppr
 
 
 @pytest.mark.integration
-def test_worker_trigger_foundation_records_selection_run_and_snapshot(
+def test_discovery_selection_service_skips_repositories_in_retry_cooldown(
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "config.toml"
+    config_path.write_text("", encoding="utf-8")
+    monkeypatch.setenv("LLM_BASE", "https://llm.example.com/v1")
+    monkeypatch.setenv("TOKEN", "secret-token")
+    monkeypatch.setenv("MODEL", "gpt-test")
+    monkeypatch.setenv("SITE_URL", "https://notes.example.com")
+    monkeypatch.setenv("API_KEY", "secret-key")
+
+    settings = load_settings(config_path)
+    settings.service.data_dir = tmp_path / "data"
+    store = SqliteStore(settings.database_path)
+    service = DiscoverySelectionService(store)
+    candidates = [
+        TrendingCandidate(
+            full_name="owner/alpha",
+            repo_url="https://github.com/owner/alpha",
+            rank=1,
+        ),
+        TrendingCandidate(
+            full_name="owner/bravo",
+            repo_url="https://github.com/owner/bravo",
+            rank=2,
+        ),
+    ]
+
+    service.remember_candidates(candidates, seen_at="2026-03-27T00:00:00+00:00")
+    store.mark_repository_retry_cooldown(
+        "owner/alpha",
+        retry_after="2026-03-28T00:00:00+00:00",
+    )
+
+    during_cooldown = service.select_candidate(
+        candidates,
+        seen_at="2026-03-27T12:00:00+00:00",
+    )
+    after_cooldown = service.select_candidate(
+        candidates,
+        seen_at="2026-03-28T00:00:00+00:00",
+    )
+    alpha = store.get_repository("owner/alpha")
+
+    assert during_cooldown.selected == candidates[1]
+    assert during_cooldown.skipped_full_names == ("owner/alpha",)
+    assert after_cooldown.selected == candidates[0]
+    assert alpha is not None
+    assert alpha.retry_after == "2026-03-28T00:00:00+00:00"
+    assert store.list_retry_suppressed_repositories(
+        as_of="2026-03-27T12:00:00+00:00"
+    ) == {"owner/alpha"}
+    assert store.list_retry_suppressed_repositories(
+        as_of="2026-03-28T00:00:00+00:00"
+    ) == set()
+
+
+@pytest.mark.integration
+def test_worker_trigger_records_selection_run_and_snapshot_from_live_trending_fetch(
     tmp_path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -239,9 +320,12 @@ def test_worker_trigger_foundation_records_selection_run_and_snapshot(
     settings.service.data_dir = tmp_path / "data"
     store = SqliteStore(settings.database_path)
     discovery_service = DiscoverySelectionService(store)
+    fetcher = FakeTrendingFetcher(
+        (FIXTURES / "trending-standard.html").read_text(encoding="utf-8")
+    )
     snapshot = RuntimeSnapshot(
         status="idle",
-        current_step="bootstrap-foundation",
+        current_step="discovery-selection",
         message="ready",
     )
     store.save_snapshot(snapshot)
@@ -254,40 +338,99 @@ def test_worker_trigger_foundation_records_selection_run_and_snapshot(
         store.save_snapshot(snapshot)
         return snapshot
 
-    response = _run_discovery_selection_foundation(
+    response = _run_discovery_selection(
         {
             "command": "trigger",
             "dry_run": True,
-            "candidates": [
-                {
-                    "full_name": "owner/alpha",
-                    "repo_url": "https://github.com/owner/alpha",
-                    "rank": 1,
-                },
-                {
-                    "full_name": "owner/bravo",
-                    "repo_url": "https://github.com/owner/bravo",
-                    "rank": 2,
-                },
-            ],
         },
+        settings=settings,
         store=store,
         discovery_service=discovery_service,
         update_snapshot=update_snapshot,
+        fetcher=fetcher,
     )
     runs = store.list_runs(limit=5)
-    selected_repo = store.get_repository("owner/alpha")
+    selected_repo = store.get_repository("owner-one/project-alpha")
 
     assert response["ok"] is True
-    assert "selected owner/alpha at rank 1" in str(response["message"])
+    assert response["fetch"] == {
+        "requested_url": "https://github.com/trending",
+        "final_url": "https://github.com/trending",
+        "fetched_at": "2026-03-27T00:00:00+00:00",
+        "status_code": 200,
+        "content_type": "text/html",
+        "content_length": len(fetcher.html.encode("utf-8")),
+    }
+    assert "selected owner-one/project-alpha at rank 1" in str(response["message"])
     assert len(runs) == 1
     assert runs[0].trigger_type == "manual-dry-run"
     assert runs[0].status == "selected"
-    assert runs[0].selected_repo == "owner/alpha"
+    assert runs[0].selected_repo == "owner-one/project-alpha"
     assert runs[0].selected_rank == 1
     assert selected_repo is not None
     assert selected_repo.first_seen_at is not None
     assert snapshot.status == "idle"
-    assert snapshot.current_step == "bootstrap-foundation"
+    assert snapshot.current_step == "discovery-selection"
     assert snapshot.last_run_status == "selected"
-    assert snapshot.message == "Discovery selection foundation selected owner/alpha at rank 1."
+    assert snapshot.message == "Trending discovery selected owner-one/project-alpha at rank 1."
+
+
+@pytest.mark.integration
+def test_worker_trigger_returns_failed_run_and_logs_fetch_metadata_when_parsing_breaks(
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    config_path = tmp_path / "config.toml"
+    config_path.write_text("", encoding="utf-8")
+    monkeypatch.setenv("LLM_BASE", "https://llm.example.com/v1")
+    monkeypatch.setenv("TOKEN", "secret-token")
+    monkeypatch.setenv("MODEL", "gpt-test")
+    monkeypatch.setenv("SITE_URL", "https://notes.example.com")
+    monkeypatch.setenv("API_KEY", "secret-key")
+
+    settings = load_settings(config_path)
+    settings.service.data_dir = tmp_path / "data"
+    store = SqliteStore(settings.database_path)
+    discovery_service = DiscoverySelectionService(store)
+    fetcher = FakeTrendingFetcher("<html><body><h2>No repository links here</h2></body></html>")
+    snapshot = RuntimeSnapshot(
+        status="idle",
+        current_step="discovery-selection",
+        message="ready",
+    )
+    store.save_snapshot(snapshot)
+    caplog.set_level("ERROR")
+
+    def update_snapshot(**changes: object) -> RuntimeSnapshot:
+        nonlocal snapshot
+        payload = snapshot.to_dict()
+        payload.update(changes)
+        snapshot = RuntimeSnapshot.from_dict(payload)
+        store.save_snapshot(snapshot)
+        return snapshot
+
+    response = _run_discovery_selection(
+        {
+            "command": "trigger",
+            "dry_run": True,
+        },
+        settings=settings,
+        store=store,
+        discovery_service=discovery_service,
+        update_snapshot=update_snapshot,
+        fetcher=fetcher,
+    )
+    runs = store.list_runs(limit=5)
+
+    assert response["ok"] is False
+    assert response["fetch"] is not None
+    assert "No repository candidates were found" in str(response["message"])
+    assert len(runs) == 1
+    assert runs[0].status == "failed"
+    assert "status=200" in str(runs[0].error_message)
+    assert "content_type=text/html" in str(runs[0].error_message)
+    assert snapshot.status == "idle"
+    assert snapshot.current_step == "discovery-selection"
+    assert snapshot.last_run_status == "failed"
+    assert "status=200" in caplog.text

@@ -47,10 +47,17 @@ class SqliteStore:
                     first_seen_at TEXT NOT NULL,
                     last_seen_at TEXT NOT NULL,
                     last_seen_rank INTEGER NOT NULL,
-                    introduced_at TEXT
+                    introduced_at TEXT,
+                    retry_after TEXT
                 );
                 """
             )
+            repository_columns = {
+                str(row["name"])
+                for row in connection.execute("PRAGMA table_info(repositories)").fetchall()
+            }
+            if "retry_after" not in repository_columns:
+                connection.execute("ALTER TABLE repositories ADD COLUMN retry_after TEXT")
 
     def load_snapshot(self) -> RuntimeSnapshot:
         self.ensure_schema()
@@ -190,7 +197,8 @@ class SqliteStore:
                     first_seen_at,
                     last_seen_at,
                     last_seen_rank,
-                    introduced_at
+                    introduced_at,
+                    retry_after
                 FROM repositories
                 WHERE full_name = ?
                 """,
@@ -205,6 +213,7 @@ class SqliteStore:
             last_seen_at=str(row["last_seen_at"]),
             last_seen_rank=int(row["last_seen_rank"]),
             introduced_at=str(row["introduced_at"]) if row["introduced_at"] is not None else None,
+            retry_after=str(row["retry_after"]) if row["retry_after"] is not None else None,
         )
 
     def mark_repository_introduced(
@@ -237,7 +246,8 @@ class SqliteStore:
                     first_seen_at,
                     last_seen_at,
                     last_seen_rank,
-                    introduced_at
+                    introduced_at,
+                    retry_after
                 FROM repositories
                 WHERE full_name = ?
                 """,
@@ -252,6 +262,7 @@ class SqliteStore:
             last_seen_at=str(row["last_seen_at"]),
             last_seen_rank=int(row["last_seen_rank"]),
             introduced_at=str(row["introduced_at"]) if row["introduced_at"] is not None else None,
+            retry_after=str(row["retry_after"]) if row["retry_after"] is not None else None,
         )
 
     def list_introduced_repositories(self) -> set[str]:
@@ -263,5 +274,37 @@ class SqliteStore:
                 FROM repositories
                 WHERE introduced_at IS NOT NULL
                 """
+            ).fetchall()
+        return {str(row["full_name"]) for row in rows}
+
+    def mark_repository_retry_cooldown(
+        self,
+        full_name: str,
+        *,
+        retry_after: str,
+    ) -> None:
+        self.ensure_schema()
+        with self._connect() as connection:
+            cursor = connection.execute(
+                """
+                UPDATE repositories
+                SET retry_after = ?
+                WHERE full_name = ?
+                """,
+                (retry_after, full_name),
+            )
+        if cursor.rowcount == 0:
+            raise LookupError(f"Repository must be observed before retry cooldown: {full_name}")
+
+    def list_retry_suppressed_repositories(self, *, as_of: str) -> set[str]:
+        self.ensure_schema()
+        with self._connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT full_name
+                FROM repositories
+                WHERE retry_after IS NOT NULL AND retry_after > ?
+                """,
+                (as_of,),
             ).fetchall()
         return {str(row["full_name"]) for row in rows}

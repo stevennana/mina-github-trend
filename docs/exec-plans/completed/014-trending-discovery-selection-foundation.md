@@ -5,7 +5,7 @@
   "id": "014-trending-discovery-selection-foundation",
   "title": "Trending discovery and candidate selection: Foundation",
   "order": 14,
-  "status": "active",
+  "status": "completed",
   "next_task_on_success": "015-trending-discovery-selection-first-vertical-slice",
   "prompt_docs": [
     "AGENTS.md",
@@ -20,7 +20,8 @@
   "human_review_triggers": [
     "The task broadens into unrelated feature work.",
     "The deterministic checks do not actually prove the claimed behavior."
-  ]
+  ],
+  "completed_at": "2026-03-26T16:16:48.584Z"
 }
 ```
 
@@ -65,3 +66,4 @@ Promote only when the trending discovery and candidate selection behavior works 
 - 2026-03-27 10:14 KST: Added end-to-end proof for the foundation slice with a SQLite-backed integration flow that persists observations across repeated selections and suppresses an introduced repository on the second pass, plus a worker-level integration that exercises the daemon trigger foundation path and verifies selected-run history persistence.
 - 2026-03-27 10:35 KST: Closed the remaining evaluator gap by reusing the existing CLI and daemon socket path instead of adding new wiring, with a deterministic CLI E2E that runs `mghtrend trigger --dry-run --candidates-file ...` against a running daemon and verifies both the accepted selection response and the persisted operator-visible history/status result.
 - 2026-03-27 10:52 KST: Hardened the existing control-plane abstraction for restricted environments by keeping Unix sockets as the normal path and falling back inside `control_socket.py` when local listeners are denied, which allowed the new daemon-backed `trigger --candidates-file` CLI E2E to pass here without changing higher-level CLI/worker contracts; `make verify` passed after the proof landed.
+- 2026-03-26T16:16:48.584Z: automatically promoted after deterministic checks and evaluator approval.
