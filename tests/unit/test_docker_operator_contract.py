@@ -10,6 +10,7 @@ def _read_repo_file(relative_path: str) -> str:
 def test_dockerfile_uses_locked_dependencies_and_exposes_cli_entrypoint() -> None:
     content = _read_repo_file("Dockerfile")
 
+    assert "apt-get install -y --no-install-recommends git" in content
     assert 'COPY pyproject.toml uv.lock README.md ./' in content
     assert "RUN uv sync --frozen --no-dev" in content
     assert 'ENTRYPOINT ["uv", "run", "mghtrend"]' in content
@@ -29,7 +30,10 @@ def test_compose_defaults_to_foreground_daemon_with_persistent_mounts() -> None:
 
     assert 'dockerfile: Dockerfile' in content
     assert 'MGHTREND_CONFIG: /app/config/mghtrend.toml' in content
-    assert 'command: ["run", "--config", "/app/config/mghtrend.toml"]' in content
+    assert (
+        'command: ["run", "--config", "/app/config/mghtrend.toml", "--log-file", '
+        '"/app/logs/daemon.log"]'
+    ) in content
     for mapping in (
         "- ./config/mghtrend.toml:/app/config/mghtrend.toml:ro",
         "- ./data:/app/data",
@@ -64,3 +68,18 @@ def test_worker_smoke_uses_foreground_cli_entrypoint() -> None:
     content = _read_repo_file("Makefile")
 
     assert "uv run mghtrend run --once" in content
+
+
+def test_operator_docs_match_docker_compose_contract() -> None:
+    cli_surface = _read_repo_file("docs/CLI_SURFACE.md")
+    product_spec = _read_repo_file("docs/product-specs/docker-operator-operations.md")
+
+    for command in (
+        "docker compose build app",
+        "docker compose up -d app",
+        "docker compose exec app mghtrend status --config /app/config/mghtrend.toml",
+        "docker compose exec app mghtrend logs --config /app/config/mghtrend.toml",
+        "docker compose exec app mghtrend stop --config /app/config/mghtrend.toml",
+    ):
+        assert command in cli_surface
+        assert command in product_spec

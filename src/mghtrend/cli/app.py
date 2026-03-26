@@ -30,6 +30,11 @@ console = Console()
 CONFIG_OPTION = typer.Option(None, "--config", help="Optional config path.")
 FORCE_OPTION = typer.Option(False, "--force", help="Overwrite an existing config file.")
 ONCE_OPTION = typer.Option(False, "--once", help="Run a bootstrap smoke cycle and exit.")
+LOG_FILE_OPTION = typer.Option(
+    None,
+    "--log-file",
+    help="Optional file path for operator-visible foreground daemon logs.",
+)
 DRY_RUN_OPTION = typer.Option(False, "--dry-run", help="Request a dry-run trigger.")
 CANDIDATES_FILE_OPTION = typer.Option(
     None,
@@ -229,13 +234,17 @@ def doctor(config: Path | None = CONFIG_OPTION) -> None:
 
     summary = Table(title="Doctor summary")
     summary.add_column("Field")
-    summary.add_column("Value")
+    summary.add_column("Value", overflow="fold")
     summary.add_row("Config path", str(report["config_path"]))
     summary.add_row("Database", str(report["database_path"]))
     summary.add_row("Socket path", str(settings.socket_path))
     summary.add_row("PID file", str(settings.pid_file))
     summary.add_row("Validation", "ok" if result.ok else "errors present")
     console.print(summary)
+    console.print(f"Config path: {report['config_path']}")
+    console.print(f"Database path: {report['database_path']}")
+    console.print(f"Socket path: {settings.socket_path}")
+    console.print(f"PID file: {settings.pid_file}")
     _render_snapshot("Runtime snapshot", snapshot.to_dict())
     if result.warnings:
         for warning in result.warnings:
@@ -250,13 +259,14 @@ def doctor(config: Path | None = CONFIG_OPTION) -> None:
 def run(
     config: Path | None = CONFIG_OPTION,
     once: bool = ONCE_OPTION,
+    log_file: Path | None = LOG_FILE_OPTION,
 ) -> None:
     """Run the daemon in the foreground."""
     exit_code = run_worker(
         config_path=config,
         serve=not once,
         once=once,
-        log_file=None,
+        log_file=log_file,
         log_level=None,
     )
     raise typer.Exit(exit_code)

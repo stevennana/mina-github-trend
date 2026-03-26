@@ -5,7 +5,7 @@
   "id": "026-docker-operator-operations-foundation",
   "title": "Docker and operator operations: Foundation",
   "order": 26,
-  "status": "active",
+  "status": "completed",
   "next_task_on_success": "027-docker-operator-operations-first-vertical-slice",
   "prompt_docs": [
     "AGENTS.md",
@@ -21,7 +21,8 @@
   "human_review_triggers": [
     "The task broadens into unrelated feature work.",
     "The deterministic checks do not actually prove the claimed behavior."
-  ]
+  ],
+  "completed_at": "2026-03-26T19:36:19.249Z"
 }
 ```
 
@@ -63,3 +64,4 @@ Promote only when the docker and operator operations behavior works end-to-end i
 - 2026-03-27T04:18:00+09:00: Reused the existing `Dockerfile`, `docker-compose.yml`, CLI runtime path, and `worker-smoke` target instead of replacing them, then tightened the Docker foundation around the shared `mghtrend` CLI contract, locked `uv` dependency inputs, and added a `.dockerignore` so local state and config secrets stay out of the Docker build context.
 - 2026-03-27T04:18:00+09:00: Added deterministic unit coverage for the Docker/operator repo contract so `make verify` now proves the image entrypoint, Compose command/mounts, Docker ignore rules, and `worker-smoke` foreground-daemon path expected by the first vertical slice.
 - 2026-03-27T04:31:39+09:00: `make verify` passed with the new Docker/operator contract coverage included, and `make worker-smoke` passed through `uv run mghtrend run --once`, confirming the shared foreground-daemon entrypoint still boots after the foundation changes.
+- 2026-03-26T19:36:19.249Z: automatically promoted after deterministic checks and evaluator approval.

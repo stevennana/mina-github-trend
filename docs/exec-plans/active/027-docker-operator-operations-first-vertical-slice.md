@@ -5,7 +5,7 @@
   "id": "027-docker-operator-operations-first-vertical-slice",
   "title": "Docker and operator operations: First Vertical Slice",
   "order": 27,
-  "status": "queued",
+  "status": "active",
   "next_task_on_success": "028-docker-operator-operations-acceptance-and-edge-coverage",
   "prompt_docs": [
     "AGENTS.md",
@@ -61,3 +61,6 @@ Promote only when the docker and operator operations behavior works end-to-end i
 
 - Start here. Append timestamped progress notes as work lands.
 - Note when existing partial implementations were found and reused instead of replaced.
+- 2026-03-26T19:36:19.249Z: restored as current task after 026-docker-operator-operations-foundation promotion.
+- 2026-03-27T04:45:23+0900: Reused the existing `Dockerfile`, `docker-compose.yml`, host/container path override settings, and foreground daemon control-plane behavior instead of replacing them; extended the shared `mghtrend run` entrypoint with an optional `--log-file` so Compose can keep the foreground path while writing mounted operator logs, and installed `git` in the image so `doctor` and real repository inspection remain meaningful inside the container contract.
+- 2026-03-27T04:45:23+0900: Updated the Docker/operator docs to publish the actual Compose build/start/status/logs/stop commands, added deterministic contract coverage for the image prerequisites and docs, added CLI E2E coverage for mounted-path `doctor` output plus foreground file-logged daemon behavior, and verified the slice with `UV_CACHE_DIR=$PWD/.uv-cache make verify` plus `UV_CACHE_DIR=$PWD/.uv-cache make worker-smoke`.

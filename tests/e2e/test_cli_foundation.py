@@ -237,6 +237,29 @@ def test_cli_init_validate_and_show_config(
 
 
 @pytest.mark.e2e
+def test_doctor_reports_runtime_paths_under_operator_control(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "config" / "mghtrend.toml"
+    _set_env(monkeypatch, tmp_path, config_path)
+
+    init_result = runner.invoke(app, ["init", "--config", str(config_path)])
+    assert init_result.exit_code == 0
+
+    settings = load_settings(config_path)
+    doctor_result = runner.invoke(app, ["doctor", "--config", str(config_path)])
+    compact_output = _compact_output(doctor_result.stdout)
+
+    assert doctor_result.exit_code == 0
+    assert "Doctor summary" in doctor_result.stdout
+    assert str(config_path) in compact_output
+    assert str(settings.database_path) in compact_output
+    assert str(settings.socket_path) in compact_output
+    assert str(settings.pid_file) in compact_output
+
+
+@pytest.mark.e2e
 def test_background_daemon_lifecycle(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -1047,6 +1070,63 @@ def test_foreground_daemon_exposes_status_current_and_stop(
         assert current_result.exit_code == 0
         assert "Current activity" in current_result.stdout
         assert "discovery-selection" in current_result.stdout
+
+        stop_result = runner.invoke(app, ["stop", "--config", str(config_path)])
+        assert stop_result.exit_code == 0
+        assert "Daemon stopped" in stop_result.stdout
+        _wait_until(lambda: process.poll() is not None)
+    finally:
+        if process.poll() is None:
+            os.killpg(process.pid, signal.SIGTERM)
+            _wait_until(lambda: process.poll() is not None)
+
+    assert process.returncode == 0
+    assert not pid_file.exists()
+
+
+@pytest.mark.e2e
+def test_foreground_daemon_with_log_file_exposes_operator_logs(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "config" / "mghtrend.toml"
+    pid_file = tmp_path / "runtime" / "mghtrend.pid"
+    log_file = tmp_path / "logs" / "daemon.log"
+    _set_env(monkeypatch, tmp_path, config_path)
+
+    init_result = runner.invoke(app, ["init", "--config", str(config_path)])
+    assert init_result.exit_code == 0
+
+    process = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "mghtrend",
+            "run",
+            "--config",
+            str(config_path),
+            "--log-file",
+            str(log_file),
+        ],
+        env=_runtime_env(tmp_path, config_path),
+        start_new_session=True,
+    )
+    try:
+        _wait_until(pid_file.exists)
+        _wait_until(
+            lambda: log_file.exists()
+            and "Daemon control endpoint ready" in log_file.read_text(encoding="utf-8")
+        )
+
+        status_result = runner.invoke(app, ["status", "--config", str(config_path)])
+        assert status_result.exit_code == 0
+        assert "idle" in status_result.stdout
+
+        logs_result = runner.invoke(app, ["logs", "--config", str(config_path)])
+        compact_logs = _compact_output(logs_result.stdout)
+        assert logs_result.exit_code == 0
+        assert str(log_file) in compact_logs
+        assert "Daemon control endpoint ready" in logs_result.stdout
 
         stop_result = runner.invoke(app, ["stop", "--config", str(config_path)])
         assert stop_result.exit_code == 0

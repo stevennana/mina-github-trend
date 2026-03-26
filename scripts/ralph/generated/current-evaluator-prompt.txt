@@ -5,17 +5,19 @@ Read these documents before deciding:
 - ARCHITECTURE.md
 - docs/CLI_SURFACE.md
 - docs/product-specs/docker-operator-operations.md
-- docs/exec-plans/active/026-docker-operator-operations-foundation.md
+- docs/exec-plans/active/027-docker-operator-operations-first-vertical-slice.md
 
-Current task id: 026-docker-operator-operations-foundation
-Current task title: Docker and operator operations: Foundation
+Current task id: 027-docker-operator-operations-first-vertical-slice
+Current task title: Docker and operator operations: First Vertical Slice
 
 Objective:
-Prepare the minimum foundation needed to deliver the first docker and operator operations slice without broadening into the full feature.
+Implement the first promotion-ready docker and operator operations slice.
 
 Scope:
-- establish the minimum implementation and repo wiring needed for the first docker and operator operations slice
-- prepare the repo contracts, docs, and checks needed to deliver the first docker and operator operations path safely
+- provide a Dockerfile and a Compose path that run the same foreground daemon entrypoint
+- mount persistent state, artifacts, workspaces, socket/runtime files, and logs outside the image
+- document operator commands for build, start, logs, status, and stop in Docker
+- keep `doctor`, `worker-smoke`, and logged runtime behavior meaningful inside and outside containers
 
 Out of scope:
 - unrelated feature fronts
@@ -23,27 +25,27 @@ Out of scope:
 - other planned docker and operator operations slices outside this task
 
 Exit criteria:
-1. The minimum enabling work for the first docker and operator operations slice is in place.
-2. The task's required checks pass.
+1. the container can start with mounted volumes and reach the same daemon CLI surface
+2. operator documentation matches the actual image and Compose contract
+3. The task's required checks pass.
 
 Evaluator notes:
-Promote only when the minimum enabling work for docker and operator operations is actually in place.
 Promote only when the docker and operator operations behavior works end-to-end in substance.
 
 Deterministic check summary:
 {
-  "checked_at": "2026-03-26T19:34:05.182Z",
-  "task_id": "026-docker-operator-operations-foundation",
+  "checked_at": "2026-03-26T19:47:45.016Z",
+  "task_id": "027-docker-operator-operations-first-vertical-slice",
   "commands": [
     {
       "command": "make verify",
       "ok": true,
-      "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 26 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 28 items\n\ntests/unit/test_config.py .                                              [  3%]\ntests/unit/test_discovery_selection.py ........                          [ 32%]\ntests/unit/test_docker_operator_contract.py ....                         [ 46%]\ntests/unit/test_editorial_artifacts.py ..                                [ 53%]\ntests/unit/test_publication_contracts.py ...                             [ 64%]\ntests/unit/test_publication_service.py .....                             [ 82%]\ntests/unit/test_workspace_inspection.py .....                            [100%]\n\n============================== 28 passed in 0.09s ==============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 19 items\n\ntests/integration/test_foundation_service.py ...................         [100%]\n\n============================== 19 passed in 0.85s ==============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 13 items\n\ntests/e2e/test_cli_foundation.py .............                           [100%]\n\n============================= 13 passed in 49.84s ==============================\n"
+      "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 26 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 29 items\n\ntests/unit/test_config.py .                                              [  3%]\ntests/unit/test_discovery_selection.py ........                          [ 31%]\ntests/unit/test_docker_operator_contract.py .....                        [ 48%]\ntests/unit/test_editorial_artifacts.py ..                                [ 55%]\ntests/unit/test_publication_contracts.py ...                             [ 65%]\ntests/unit/test_publication_service.py .....                             [ 82%]\ntests/unit/test_workspace_inspection.py .....                            [100%]\n\n============================== 29 passed in 0.09s ==============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 19 items\n\ntests/integration/test_foundation_service.py ...................         [100%]\n\n============================== 19 passed in 0.85s ==============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 15 items\n\ntests/e2e/test_cli_foundation.py ...............                         [100%]\n\n============================= 15 passed in 52.10s ==============================\n"
     },
     {
       "command": "make worker-smoke",
       "ok": true,
-      "output": "uv run mghtrend run --once\n[03/27/26 04:34:05] INFO     Bootstrap smoke completed for data/mghtrend.db     \n"
+      "output": "uv run mghtrend run --once\n[03/27/26 04:47:44] INFO     Bootstrap smoke completed for data/mghtrend.db     \n"
     }
   ],
   "missing_files": [],
@@ -51,18 +53,11 @@ Deterministic check summary:
 }
 
 Worker handoff summary from the last run:
-**What Changed**
-- Tightened the Docker foundation in [Dockerfile](/Users/stevenna/PycharmProjects/mina-github-trend/Dockerfile#L10) and [docker-compose.yml](/Users/stevenna/PycharmProjects/mina-github-trend/docker-compose.yml#L1): the image now exposes the base `mghtrend` CLI, Docker builds use `uv.lock`, and Compose defaults to `run --config /app/config/mghtrend.toml` with the mounted runtime paths.
-- Added [`.dockerignore`](/Users/stevenna/PycharmProjects/mina-github-trend/.dockerignore#L1) so local state and secret config stay out of the Docker build context.
-- Aligned [`worker-smoke`](/Users/stevenna/PycharmProjects/mina-github-trend/Makefile#L25) with the same foreground daemon entrypoint the container will use, and added deterministic repo-contract coverage in [test_docker_operator_contract.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/unit/test_docker_operator_contract.py#L1).
-- Updated the Docker-facing docs in [CLI_SURFACE.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/CLI_SURFACE.md#L69), [docker-operator-operations.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/product-specs/docker-operator-operations.md#L9), and the task log in [026-docker-operator-operations-foundation.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/exec-plans/active/026-docker-operator-operations-foundation.md#L58).
+Implemented task `027` by extending the shared foreground daemon path rather than adding new runtime wiring. [`mghtrend run`](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/cli/app.py#L259) now accepts `--log-file`, `doctor` prints full runtime paths more reliably, the image installs `git` in [`Dockerfile`](/Users/stevenna/PycharmProjects/mina-github-trend/Dockerfile#L8), and Compose now defaults to `run --config /app/config/mghtrend.toml --log-file /app/logs/daemon.log` in [`docker-compose.yml`](/Users/stevenna/PycharmProjects/mina-github-trend/docker-compose.yml#L18). That keeps the same foreground daemon entrypoint while making mounted logs and in-container prerequisites meaningful.
 
-**Verification**
-- `make verify` passed.
-- `make worker-smoke` passed.
-- The exit criteria appear satisfied for task `026`.
+I updated the operator contract docs in [`docs/CLI_SURFACE.md`](/Users/stevenna/PycharmProjects/mina-github-trend/docs/CLI_SURFACE.md#L18) and [`docs/product-specs/docker-operator-operations.md`](/Users/stevenna/PycharmProjects/mina-github-trend/docs/product-specs/docker-operator-operations.md#L16), added Docker/operator contract coverage in [`tests/unit/test_docker_operator_contract.py`](/Users/stevenna/PycharmProjects/mina-github-trend/tests/unit/test_docker_operator_contract.py#L10) and CLI E2E coverage in [`tests/e2e/test_cli_foundation.py`](/Users/stevenna/PycharmProjects/mina-github-trend/tests/e2e/test_cli_foundation.py#L239), appended the task progress log in [`027-docker-operator-operations-first-vertical-slice.md`](/Users/stevenna/PycharmProjects/mina-github-trend/docs/exec-plans/active/027-docker-operator-operations-first-vertical-slice.md#L60), and wrote the operator handoff to [`state/last-result.txt`](/Users/stevenna/PycharmProjects/mina-github-trend/state/last-result.txt#L1).
 
-Operator handoff was written to [state/last-result.txt](/Users/stevenna/PycharmProjects/mina-github-trend/state/last-result.txt#L1). Nothing remains for task 026; task 027 can build the first end-to-end Docker/operator slice on this foundation.
+Verification passed: `UV_CACHE_DIR=$PWD/.uv-cache make verify` and `UV_CACHE_DIR=$PWD/.uv-cache make worker-smoke`. I did not run a real `docker compose build/up` in this sandbox, so the container-start claim is substantiated here by the updated image/Compose contract plus the new CLI E2E coverage rather than an actual container boot in this session.
 
 Your job:
 - inspect the repository and current implementation

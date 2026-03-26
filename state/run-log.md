@@ -299,3 +299,17 @@ Worker stalled. Stopping loop for triage.
 - worker-summary: **What Changed**
 - evaluator: started
 - evaluator: status=done promotion=true The task is complete as a foundation slice. The repo now has the minimum Docker/operator wiring in place: a Dockerfile that installs from locked inputs and exposes the shared `mghtrend` CLI entrypoint, a Compose contract that defaults to the foreground daemon with mounted durable paths, a `.dockerignore` that excludes local state and secret config inputs, and `worker-smoke` aligned to the same foreground path. The required checks passed, and the new unit contract coverage plus existing CLI/integration coverage substantiate the claimed foundation without broadening into the full containerized vertical slice, which is explicitly deferred to task 027. -> state/artifacts/20260327T042542-026-docker-operator-operations-foundation/evaluator.log
+- commit: commit: created
+- promote: Promoted 026-docker-operator-operations-foundation -> 027-docker-operator-operations-first-vertical-slice
+- backlog: rendered current=027-docker-operator-operations-first-vertical-slice
+- health: oo!oxxooooxoxooxoooooo
+- cycle: finished
+
+### cycle 2026-03-27T04:36:49+09:00 task=027-docker-operator-operations-first-vertical-slice
+- artifacts: state/artifacts/20260327T043649-027-docker-operator-operations-first-vertical-slice
+- prompt: rendered -> scripts/ralph/generated/current-task-prompt.txt
+- worker: started
+- worker: completed -> state/artifacts/20260327T043649-027-docker-operator-operations-first-vertical-slice/worker.jsonl
+- worker-summary: Implemented task `027` by extending the shared foreground daemon path rather than adding new runtime wiring. [`mghtrend run`](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/cli/app.py#L259) now accepts `--log-file`, `doctor` prints full runtime paths more reliably, the image installs `git` in [`Dockerfile`](/Users/stevenna/PycharmProjects/mina-github-trend/Dockerfile#L8), and Compose now defaults to `run --config /app/config/mghtrend.toml --log-file /app/logs/daemon.log` in [`docker-compose.yml`](/Users/stevenna/PycharmProjects/mina-github-trend/docker-compose.yml#L18). That keeps the same foreground daemon entrypoint while making mounted logs and in-container prerequisites meaningful.
+- evaluator: started
+- evaluator: status=not_done promotion=false Do not promote. The required checks passed, but the Docker/operator slice is not proven in substance and the documented in-container CLI contract does not match the image as built. `Dockerfile` sets `ENTRYPOINT ["uv", "run", "mghtrend"]` and never exposes `/app/.venv/bin` on `PATH`, so the documented operator commands like `docker compose exec app mghtrend status --config /app/config/mghtrend.toml` are not actually guaranteed to work inside the running container. The current evidence also stops at file-content assertions and host-side CLI E2E tests; it does not prove an actual container boot plus in-container operator command path. -> state/artifacts/20260327T043649-027-docker-operator-operations-first-vertical-slice/evaluator.log

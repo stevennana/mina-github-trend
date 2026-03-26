@@ -16,7 +16,7 @@ Describe the operator-facing command surface of mina-github-trend so an agent ca
 - `show-config`: print the effective config with sensitive values redacted
 
 ### Service lifecycle
-- `run`: run the daemon loop in the foreground
+- `run`: run the daemon loop in the foreground, with optional `--log-file PATH` for operator-visible file logs
 - `start`: launch the daemon in the background and register the Unix socket control plane
 - `stop`: request a graceful stop over the socket
 - `stop --force`: force termination when graceful stop is not enough
@@ -68,13 +68,25 @@ Describe the operator-facing command surface of mina-github-trend so an agent ca
 
 ## Operator Notes
 - the background daemon and CLI communicate through a Unix domain socket on host installs and inside the container
-- the Docker image exposes the same `mghtrend` command surface as the host install, with Compose defaulting the container command to `run --config /app/config/mghtrend.toml`
+- the Docker image exposes the same `mghtrend` command surface as the host install, with Compose defaulting the container command to `run --config /app/config/mghtrend.toml --log-file /app/logs/daemon.log`
 - when Unix domain sockets are unavailable in a restricted environment, the same control-plane commands may transparently fall back to a local loopback endpoint so operator behavior stays equivalent
 - if the daemon disappears without a graceful shutdown, operator inspection commands surface recovered stale state and the next startup performs runtime/workspace repair automatically
 - real runs create private Minakeep notes by default; a later override path may publish immediately
 - note artifacts are retained locally for both dry-runs and real runs to support audit and troubleshooting
 - when editorial generation fails after prompt capture, the retained artifact directory still keeps `retained-artifact.json` with the failure stage and error so operators can inspect the partial run without opening SQLite
 - Docker and host installs should expose the same CLI commands and config semantics
+
+## Docker Operator Commands
+```text
+docker compose build app
+docker compose up -d app
+docker compose exec app mghtrend status --config /app/config/mghtrend.toml
+docker compose exec app mghtrend logs --config /app/config/mghtrend.toml
+docker compose exec app mghtrend stop --config /app/config/mghtrend.toml
+```
+
+- the Compose service mounts `data`, `logs`, `runtime`, `artifacts`, and `workspaces` from the host into `/app/...` so SQLite state, retained artifacts, workspaces, control-plane files, and file logs survive container replacement
+- operators can run `docker compose exec app mghtrend doctor --config /app/config/mghtrend.toml` to verify the mounted paths and in-container prerequisites before or after startup
 
 ## CLI Non-Goals for v1
 - no interactive TUI dashboard in v1

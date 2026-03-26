@@ -3,17 +3,19 @@ Read the following repository documents before making changes:
 - ARCHITECTURE.md
 - docs/CLI_SURFACE.md
 - docs/product-specs/docker-operator-operations.md
-- docs/exec-plans/active/026-docker-operator-operations-foundation.md
+- docs/exec-plans/active/027-docker-operator-operations-first-vertical-slice.md
 
-Current task id: 026-docker-operator-operations-foundation
-Current task title: Docker and operator operations: Foundation
+Current task id: 027-docker-operator-operations-first-vertical-slice
+Current task title: Docker and operator operations: First Vertical Slice
 
 Objective:
-Prepare the minimum foundation needed to deliver the first docker and operator operations slice without broadening into the full feature.
+Implement the first promotion-ready docker and operator operations slice.
 
 Scope:
-- establish the minimum implementation and repo wiring needed for the first docker and operator operations slice
-- prepare the repo contracts, docs, and checks needed to deliver the first docker and operator operations path safely
+- provide a Dockerfile and a Compose path that run the same foreground daemon entrypoint
+- mount persistent state, artifacts, workspaces, socket/runtime files, and logs outside the image
+- document operator commands for build, start, logs, status, and stop in Docker
+- keep `doctor`, `worker-smoke`, and logged runtime behavior meaningful inside and outside containers
 
 Out of scope:
 - unrelated feature fronts
@@ -21,15 +23,15 @@ Out of scope:
 - other planned docker and operator operations slices outside this task
 
 Exit criteria:
-1. The minimum enabling work for the first docker and operator operations slice is in place.
-2. The task's required checks pass.
+1. the container can start with mounted volumes and reach the same daemon CLI surface
+2. operator documentation matches the actual image and Compose contract
+3. The task's required checks pass.
 
 Required checks:
 - make verify
 - make worker-smoke
 
 Evaluator notes:
-Promote only when the minimum enabling work for docker and operator operations is actually in place.
 Promote only when the docker and operator operations behavior works end-to-end in substance.
 
 Required repository artifacts for this task:
