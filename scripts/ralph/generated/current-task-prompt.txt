@@ -42,7 +42,8 @@ Required commands for this task:
 - make worker-smoke
 
 Previous known gaps from the last evaluation:
-- none
+- A live Docker acceptance proof that the container can actually build/start with the mounted `config`, `data`, `logs`, `runtime`, `artifacts`, and `workspaces` volumes and that `status`/`logs`/`stop` work against the running container.
+- Evidence for exit criterion 1 beyond static contract checks (`docker-compose config`) and host-side installed-script E2E coverage.
 
 
 
