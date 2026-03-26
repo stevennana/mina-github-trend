@@ -42,8 +42,8 @@ Required commands for this task:
 - make worker-smoke
 
 Previous known gaps from the last evaluation:
-- Exit criterion 1: a real container startup with mounted volumes reaching the same daemon CLI surface has not been demonstrated end-to-end.
-- Promotion-ready evidence still needs a successful live Docker proof such as `docker compose build app`, `docker compose up -d app`, followed by in-container `mghtrend status/logs/stop` or equivalent one-shot runtime validation.
+- Exit criterion 1 is not satisfied in substance: there is no successful end-to-end proof that the real container starts with the mounted `/app/...` volumes and exposes the same daemon CLI surface via live `docker compose` commands.
+- A promotion-safe validation still needs to run in a Docker-capable environment: at minimum `docker compose build app`, `docker compose up -d app`, and in-container `mghtrend status`, `logs`, and `stop` against the running service.
 
 
 
