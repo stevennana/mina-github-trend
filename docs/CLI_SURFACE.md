@@ -26,7 +26,7 @@ Describe the operator-facing command surface of mina-github-trend so an agent ca
 ### Operations
 - `trigger`: request an immediate run
 - `trigger --dry-run`: request an immediate run that writes artifacts locally and skips Minakeep publication
-- `trigger --candidates-file PATH`: optional deterministic candidate injection for testing or troubleshooting the discovery/selection slice without fetching GitHub Trending
+- `trigger --candidates-file PATH`: optional deterministic candidate injection for testing or troubleshooting discovery/selection and early local workspace/inspection slices without fetching GitHub Trending
 - `cleanup`: remove stale workspaces and reconcile stale runtime state
 - `doctor`: verify runtime prerequisites such as writable directories, `git`, secrets, and optional endpoint reachability
 

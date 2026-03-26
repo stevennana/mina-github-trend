@@ -13,9 +13,11 @@ from uuid import uuid4
 
 from mghtrend.application.discovery import DiscoverySelectionService
 from mghtrend.application.foundation import FoundationService
+from mghtrend.application.workspace import WorkspaceInspectionService, is_local_repo_url
 from mghtrend.config import Settings, load_settings
 from mghtrend.domain.discovery import TrendingCandidate, TrendingFetchMetadata, TrendingPage
 from mghtrend.domain.runtime import RunRecord, RuntimeSnapshot, utc_now
+from mghtrend.domain.workspace import WorkspaceInspectionResult
 from mghtrend.infrastructure.control_socket import ControlSocketServer
 from mghtrend.infrastructure.github_trending import (
     GitHubTrendingFetcher,
@@ -97,6 +99,15 @@ class TrendingParser(Protocol):
     ) -> tuple[TrendingCandidate, ...]: ...
 
 
+class WorkspaceInspector(Protocol):
+    def inspect_candidate(
+        self,
+        candidate: TrendingCandidate,
+        *,
+        run_id: str,
+    ) -> WorkspaceInspectionResult: ...
+
+
 def _fetch_metadata_payload(metadata: TrendingFetchMetadata | None) -> dict[str, object] | None:
     return metadata.to_dict() if metadata is not None else None
 
@@ -118,6 +129,7 @@ def _run_discovery_selection(
     update_snapshot: Callable[..., RuntimeSnapshot],
     fetcher: TrendingFetcher | None = None,
     parser: TrendingParser | None = None,
+    workspace_inspector: WorkspaceInspector | None = None,
 ) -> dict[str, object]:
     try:
         injected_candidates = _load_trigger_candidates(payload)
@@ -160,17 +172,6 @@ def _run_discovery_selection(
         decision = discovery_service.observe_and_select(candidates, seen_at=started_at)
         selected = decision.selected
         run_status = "selected" if selected is not None else "no-candidate"
-        store.append_run(
-            RunRecord(
-                run_id=run_id,
-                trigger_type="manual-dry-run" if dry_run else "manual",
-                status=run_status,
-                started_at=started_at,
-                ended_at=utc_now(),
-                selected_repo=selected.full_name if selected is not None else None,
-                selected_rank=selected.rank if selected is not None else None,
-            )
-        )
     except Exception as exc:  # pragma: no cover - defensive
         error_message = str(exc)
         if fetch_metadata is not None:
@@ -208,6 +209,15 @@ def _run_discovery_selection(
         }
 
     if selected is None:
+        store.append_run(
+            RunRecord(
+                run_id=run_id,
+                trigger_type="manual-dry-run" if dry_run else "manual",
+                status=run_status,
+                started_at=started_at,
+                ended_at=utc_now(),
+            )
+        )
         update_snapshot(
             status="idle",
             current_step="discovery-selection",
@@ -228,27 +238,121 @@ def _run_discovery_selection(
             },
         }
 
+    should_inspect = injected_candidates is not None and (
+        workspace_inspector is not None or is_local_repo_url(selected.repo_url)
+    )
+    if not should_inspect:
+        store.append_run(
+            RunRecord(
+                run_id=run_id,
+                trigger_type="manual-dry-run" if dry_run else "manual",
+                status=run_status,
+                started_at=started_at,
+                ended_at=utc_now(),
+                selected_repo=selected.full_name,
+                selected_rank=selected.rank,
+            )
+        )
+        update_snapshot(
+            status="idle",
+            current_step="discovery-selection",
+            current_run_id=None,
+            current_repo=None,
+            last_run_status=run_status,
+            last_error=None,
+            message=f"Trending discovery selected {selected.full_name} at rank {selected.rank}.",
+        )
+        return {
+            "ok": True,
+            "message": (
+                "Trigger accepted; selected "
+                f"{selected.full_name} at rank {selected.rank}."
+            ),
+            "fetch": _fetch_metadata_payload(fetch_metadata),
+            "decision": {
+                "reason": decision.reason,
+                "selected": selected.to_dict(),
+                "skipped_full_names": list(decision.skipped_full_names),
+            },
+        }
+
+    update_snapshot(
+        status="running",
+        current_step="workspace-inspection",
+        current_run_id=run_id,
+        current_repo=selected.full_name,
+        message=f"Inspecting {selected.full_name} in a run-scoped workspace.",
+        last_error=None,
+    )
+    try:
+        inspector = workspace_inspector or WorkspaceInspectionService(settings)
+        inspection = inspector.inspect_candidate(selected, run_id=run_id)
+    except Exception as exc:  # pragma: no cover - defensive
+        error_message = str(exc)
+        store.append_run(
+            RunRecord(
+                run_id=run_id,
+                trigger_type="manual-dry-run" if dry_run else "manual",
+                status="failed",
+                started_at=started_at,
+                ended_at=utc_now(),
+                selected_repo=selected.full_name,
+                selected_rank=selected.rank,
+                error_message=error_message,
+            )
+        )
+        update_snapshot(
+            status="idle",
+            current_step="workspace-inspection",
+            current_run_id=None,
+            current_repo=None,
+            last_run_status="failed",
+            last_error=error_message,
+            message=f"Workspace inspection failed for {selected.full_name}.",
+        )
+        logging.exception("Workspace inspection failed for %s", selected.full_name)
+        return {
+            "ok": False,
+            "message": f"Workspace inspection failed: {error_message}",
+            "fetch": _fetch_metadata_payload(fetch_metadata),
+            "decision": {
+                "reason": decision.reason,
+                "selected": selected.to_dict(),
+                "skipped_full_names": list(decision.skipped_full_names),
+            },
+        }
+
+    run_status = "inspected"
+    store.append_run(
+        RunRecord(
+            run_id=run_id,
+            trigger_type="manual-dry-run" if dry_run else "manual",
+            status=run_status,
+            started_at=started_at,
+            ended_at=utc_now(),
+            selected_repo=selected.full_name,
+            selected_rank=selected.rank,
+        )
+    )
     update_snapshot(
         status="idle",
-        current_step="discovery-selection",
+        current_step="workspace-inspection",
         current_run_id=None,
         current_repo=None,
         last_run_status=run_status,
         last_error=None,
-        message=f"Trending discovery selected {selected.full_name} at rank {selected.rank}.",
+        message=f"Workspace inspection completed for {selected.full_name}.",
     )
     return {
         "ok": True,
-        "message": (
-            "Trigger accepted; selected "
-            f"{selected.full_name} at rank {selected.rank}."
-        ),
+        "message": f"Trigger accepted; inspected {selected.full_name} in a local workspace.",
         "fetch": _fetch_metadata_payload(fetch_metadata),
         "decision": {
             "reason": decision.reason,
             "selected": selected.to_dict(),
             "skipped_full_names": list(decision.skipped_full_names),
         },
+        "inspection": inspection.to_dict(),
     }
 
 

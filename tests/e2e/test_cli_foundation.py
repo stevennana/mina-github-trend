@@ -87,6 +87,50 @@ def _set_trending_url(config_path: Path, trending_url: str) -> None:
     config_path.write_text(updated, encoding="utf-8")
 
 
+def _create_local_git_repository(tmp_path: Path, *, name: str = "fixture-repo") -> Path:
+    repo_path = tmp_path / name
+    repo_path.mkdir()
+    (repo_path / "README.md").write_text("# Fixture Repo\n", encoding="utf-8")
+    (repo_path / "pyproject.toml").write_text(
+        "[project]\nname = 'fixture-repo'\n",
+        encoding="utf-8",
+    )
+    (repo_path / ".env").write_text("TOKEN=secret\n", encoding="utf-8")
+    (repo_path / "src").mkdir()
+    (repo_path / "src" / "main.py").write_text("print('fixture')\n", encoding="utf-8")
+    subprocess.run(
+        ["git", "init", "--initial-branch=main", str(repo_path)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    subprocess.run(
+        ["git", "-C", str(repo_path), "config", "user.name", "Test User"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    subprocess.run(
+        ["git", "-C", str(repo_path), "config", "user.email", "test@example.com"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    subprocess.run(
+        ["git", "-C", str(repo_path), "add", "."],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    subprocess.run(
+        ["git", "-C", str(repo_path), "commit", "-m", "Initial commit"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return repo_path
+
+
 @pytest.mark.e2e
 def test_cli_init_validate_and_show_config(
     tmp_path: Path,
@@ -146,29 +190,26 @@ def test_background_daemon_lifecycle(
 
 
 @pytest.mark.e2e
-def test_trigger_with_candidates_file_reaches_daemon_and_persists_selection_history(
+def test_trigger_with_local_repo_candidate_inspects_workspace_and_cleans_it(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     config_path = tmp_path / "config" / "mghtrend.toml"
     pid_file = tmp_path / "runtime" / "mghtrend.pid"
     candidates_file = tmp_path / "candidates.json"
+    workspace_root = tmp_path / "workspaces"
     _set_env(monkeypatch, tmp_path, config_path)
 
     init_result = runner.invoke(app, ["init", "--config", str(config_path)])
     assert init_result.exit_code == 0
+    local_repo = _create_local_git_repository(tmp_path)
     candidates_file.write_text(
         json.dumps(
             [
                 {
-                    "full_name": "owner/alpha",
-                    "repo_url": "https://github.com/owner/alpha",
+                    "full_name": "owner/fixture",
+                    "repo_url": local_repo.as_uri(),
                     "rank": 1,
-                },
-                {
-                    "full_name": "owner/bravo",
-                    "repo_url": "https://github.com/owner/bravo",
-                    "rank": 2,
                 },
             ]
         ),
@@ -192,20 +233,21 @@ def test_trigger_with_candidates_file_reaches_daemon_and_persists_selection_hist
             ],
         )
         assert trigger_result.exit_code == 0
-        assert "selected owner/alpha at rank 1" in trigger_result.stdout
+        assert "inspected owner/fixture" in trigger_result.stdout
 
         history_result = runner.invoke(app, ["history", "--config", str(config_path)])
         assert history_result.exit_code == 0
         assert "Run history" in history_result.stdout
         assert "manual-dry-run" in history_result.stdout
-        assert "selected" in history_result.stdout
-        assert "owner/alpha" in history_result.stdout
+        assert "inspected" in history_result.stdout
+        assert "owner/fixture" in history_result.stdout
 
         status_result = runner.invoke(app, ["status", "--config", str(config_path)])
         assert status_result.exit_code == 0
         assert "idle" in status_result.stdout
-        assert "selected" in status_result.stdout
-        assert "discovery-selection" in status_result.stdout
+        assert "inspected" in status_result.stdout
+        assert "workspace-inspection" in status_result.stdout
+        assert not any(workspace_root.iterdir())
     finally:
         stop_result = runner.invoke(app, ["stop", "--config", str(config_path)])
         assert stop_result.exit_code == 0

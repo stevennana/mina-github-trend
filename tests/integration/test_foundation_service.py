@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import subprocess
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -8,9 +9,11 @@ import pytest
 
 from mghtrend.application.discovery import DiscoverySelectionService
 from mghtrend.application.foundation import FoundationService
+from mghtrend.application.workspace import WorkspaceInspectionService
 from mghtrend.config import load_settings
 from mghtrend.domain.discovery import TrendingCandidate, TrendingFetchMetadata, TrendingPage
 from mghtrend.domain.runtime import RunRecord, RuntimeSnapshot, utc_now
+from mghtrend.domain.workspace import StaticRepositoryEvidence, WorkspaceInspectionResult
 from mghtrend.infrastructure.sqlite_store import SqliteStore
 from mghtrend.worker.main import _run_discovery_selection
 
@@ -34,6 +37,67 @@ class FakeTrendingFetcher:
             ),
             html=self.html,
         )
+
+
+class FakeWorkspaceInspector:
+    def inspect_candidate(
+        self,
+        candidate: TrendingCandidate,
+        *,
+        run_id: str,
+    ) -> WorkspaceInspectionResult:
+        return WorkspaceInspectionResult(
+            run_id=run_id,
+            workspace_path=f"/tmp/{run_id}",
+            repository_path=f"/tmp/{run_id}/repo",
+            evidence=StaticRepositoryEvidence(
+                tree_summary=("README.md",),
+            ),
+        )
+
+
+def _create_local_git_repository(tmp_path: Path, *, name: str = "fixture-repo") -> Path:
+    repo_path = tmp_path / name
+    repo_path.mkdir()
+    (repo_path / "README.md").write_text("# Fixture Repo\n", encoding="utf-8")
+    (repo_path / "pyproject.toml").write_text(
+        "[project]\nname = 'fixture-repo'\n",
+        encoding="utf-8",
+    )
+    (repo_path / ".env").write_text("TOKEN=secret\n", encoding="utf-8")
+    (repo_path / "src").mkdir()
+    (repo_path / "src" / "main.py").write_text("print('fixture')\n", encoding="utf-8")
+    subprocess.run(
+        ["git", "init", "--initial-branch=main", str(repo_path)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    subprocess.run(
+        ["git", "-C", str(repo_path), "config", "user.name", "Test User"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    subprocess.run(
+        ["git", "-C", str(repo_path), "config", "user.email", "test@example.com"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    subprocess.run(
+        ["git", "-C", str(repo_path), "add", "."],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    subprocess.run(
+        ["git", "-C", str(repo_path), "commit", "-m", "Initial commit"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return repo_path
 
 
 @pytest.mark.integration
@@ -150,6 +214,72 @@ def test_mark_stopped_clears_active_runtime_fields(
     assert stopped.next_run_at is None
     assert stopped.socket_path is None
     assert stopped.last_error == "force stop"
+
+
+@pytest.mark.integration
+def test_workspace_inspection_service_clones_local_repo_collects_evidence_and_cleans_workspace(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "config.toml"
+    config_path.write_text("", encoding="utf-8")
+    monkeypatch.setenv("LLM_BASE", "https://llm.example.com/v1")
+    monkeypatch.setenv("TOKEN", "secret-token")
+    monkeypatch.setenv("MODEL", "gpt-test")
+    monkeypatch.setenv("SITE_URL", "https://notes.example.com")
+    monkeypatch.setenv("API_KEY", "secret-key")
+
+    local_repo = _create_local_git_repository(tmp_path)
+    settings = load_settings(config_path)
+    settings.service.workspace_root = tmp_path / "workspaces"
+    service = WorkspaceInspectionService(settings)
+
+    result = service.inspect_candidate(
+        TrendingCandidate(
+            full_name="owner/fixture",
+            repo_url=local_repo.as_uri(),
+            rank=1,
+        ),
+        run_id="manual-test",
+    )
+
+    assert result.run_id == "manual-test"
+    assert result.evidence.readme is not None
+    assert result.evidence.readme.path == "README.md"
+    assert result.evidence.manifests[0].path == "pyproject.toml"
+    assert "src/main.py" in result.evidence.tree_summary
+    assert ".env" not in result.evidence.tree_summary
+    assert not (settings.service.workspace_root / "manual-test").exists()
+
+
+@pytest.mark.integration
+def test_workspace_inspection_service_cleans_failed_workspace(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "config.toml"
+    config_path.write_text("", encoding="utf-8")
+    monkeypatch.setenv("LLM_BASE", "https://llm.example.com/v1")
+    monkeypatch.setenv("TOKEN", "secret-token")
+    monkeypatch.setenv("MODEL", "gpt-test")
+    monkeypatch.setenv("SITE_URL", "https://notes.example.com")
+    monkeypatch.setenv("API_KEY", "secret-key")
+
+    settings = load_settings(config_path)
+    settings.service.workspace_root = tmp_path / "workspaces"
+    service = WorkspaceInspectionService(settings)
+
+    with pytest.raises(RuntimeError, match="git clone failed"):
+        service.inspect_candidate(
+            TrendingCandidate(
+                full_name="owner/missing",
+                repo_url=(tmp_path / "missing-repo").as_uri(),
+                rank=1,
+            ),
+            run_id="manual-failure",
+        )
+
+    assert not (settings.service.workspace_root / "manual-failure").exists()
 
 
 @pytest.mark.integration
@@ -377,6 +507,71 @@ def test_worker_trigger_records_selection_run_and_snapshot_from_live_trending_fe
 
 
 @pytest.mark.integration
+def test_worker_trigger_inspects_local_candidate_and_cleans_workspace(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "config.toml"
+    config_path.write_text("", encoding="utf-8")
+    monkeypatch.setenv("LLM_BASE", "https://llm.example.com/v1")
+    monkeypatch.setenv("TOKEN", "secret-token")
+    monkeypatch.setenv("MODEL", "gpt-test")
+    monkeypatch.setenv("SITE_URL", "https://notes.example.com")
+    monkeypatch.setenv("API_KEY", "secret-key")
+
+    local_repo = _create_local_git_repository(tmp_path)
+    settings = load_settings(config_path)
+    settings.service.data_dir = tmp_path / "data"
+    settings.service.workspace_root = tmp_path / "workspaces"
+    store = SqliteStore(settings.database_path)
+    discovery_service = DiscoverySelectionService(store)
+    snapshot = RuntimeSnapshot(
+        status="idle",
+        current_step="discovery-selection",
+        message="ready",
+    )
+    store.save_snapshot(snapshot)
+
+    def update_snapshot(**changes: object) -> RuntimeSnapshot:
+        nonlocal snapshot
+        payload = snapshot.to_dict()
+        payload.update(changes)
+        snapshot = RuntimeSnapshot.from_dict(payload)
+        store.save_snapshot(snapshot)
+        return snapshot
+
+    response = _run_discovery_selection(
+        {
+            "command": "trigger",
+            "dry_run": True,
+            "candidates": [
+                {
+                    "full_name": "owner/fixture",
+                    "repo_url": local_repo.as_uri(),
+                    "rank": 1,
+                }
+            ],
+        },
+        settings=settings,
+        store=store,
+        discovery_service=discovery_service,
+        update_snapshot=update_snapshot,
+    )
+    runs = store.list_runs(limit=5)
+
+    assert response["ok"] is True
+    assert "inspected owner/fixture" in str(response["message"])
+    assert response["inspection"] is not None
+    assert len(runs) == 1
+    assert runs[0].status == "inspected"
+    assert runs[0].selected_repo == "owner/fixture"
+    assert snapshot.current_step == "workspace-inspection"
+    assert snapshot.last_run_status == "inspected"
+    assert snapshot.message == "Workspace inspection completed for owner/fixture."
+    assert not any(settings.service.workspace_root.iterdir())
+
+
+@pytest.mark.integration
 def test_worker_trigger_respects_retry_cooldown_until_exact_boundary(
     tmp_path,
     monkeypatch: pytest.MonkeyPatch,
@@ -449,6 +644,7 @@ def test_worker_trigger_respects_retry_cooldown_until_exact_boundary(
         store=store,
         discovery_service=discovery_service,
         update_snapshot=update_snapshot,
+        workspace_inspector=FakeWorkspaceInspector(),
     )
     at_boundary = _run_discovery_selection(
         {
@@ -460,6 +656,7 @@ def test_worker_trigger_respects_retry_cooldown_until_exact_boundary(
         store=store,
         discovery_service=discovery_service,
         update_snapshot=update_snapshot,
+        workspace_inspector=FakeWorkspaceInspector(),
     )
 
     assert during_cooldown["ok"] is True
@@ -474,6 +671,7 @@ def test_worker_trigger_respects_retry_cooldown_until_exact_boundary(
         "selected": candidates[0],
         "skipped_full_names": [],
     }
+    assert at_boundary["inspection"]["evidence"]["tree_summary"] == ["README.md"]
 
 
 @pytest.mark.integration

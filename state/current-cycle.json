@@ -1,8 +1,8 @@
 {
-  "task_id": "016-trending-discovery-selection-acceptance-and-edge-coverage",
-  "started_at": "2026-03-27T01:36:55+09:00",
-  "artifact_dir": "state/artifacts/20260327T013655-016-trending-discovery-selection-acceptance-and-edge-coverage",
+  "task_id": "017-workspace-management-static-inspection-foundation",
+  "started_at": "2026-03-27T01:49:15+09:00",
+  "artifact_dir": "state/artifacts/20260327T014915-017-workspace-management-static-inspection-foundation",
   "phase": "commit",
   "status": "running",
-  "updated_at": "2026-03-26T16:48:44.887Z"
+  "updated_at": "2026-03-26T17:06:30.715Z"
 }

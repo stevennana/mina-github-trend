@@ -1,0 +1,58 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from mghtrend.application.workspace import WorkspaceInspectionService
+from mghtrend.config import load_settings
+from mghtrend.domain.workspace import build_tree_summary, find_readme, select_manifest_paths
+
+
+def test_workspace_domain_selects_readme_manifests_and_tree_summary_without_secrets(
+    tmp_path: Path,
+) -> None:
+    repo_path = tmp_path / "repo"
+    repo_path.mkdir()
+    (repo_path / "README.md").write_text("# Demo\n", encoding="utf-8")
+    (repo_path / "pyproject.toml").write_text("[project]\nname='demo'\n", encoding="utf-8")
+    (repo_path / "src").mkdir()
+    (repo_path / "src" / "main.py").write_text("print('demo')\n", encoding="utf-8")
+    (repo_path / ".env").write_text("TOKEN=secret\n", encoding="utf-8")
+    (repo_path / "node_modules").mkdir()
+    (repo_path / "node_modules" / "ignored.js").write_text("console.log('x')\n", encoding="utf-8")
+
+    readme = find_readme(repo_path)
+    manifests = select_manifest_paths(repo_path)
+    tree_summary = build_tree_summary(repo_path)
+
+    assert readme is not None
+    assert readme.name == "README.md"
+    assert [path.name for path in manifests] == ["pyproject.toml"]
+    assert "README.md" in tree_summary
+    assert "pyproject.toml" in tree_summary
+    assert "src/main.py" in tree_summary
+    assert ".env" not in tree_summary
+    assert "node_modules/ignored.js" not in tree_summary
+
+
+def test_workspace_cleanup_refuses_to_remove_paths_outside_workspace_root(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "config.toml"
+    config_path.write_text("", encoding="utf-8")
+    monkeypatch.setenv("LLM_BASE", "https://llm.example.com/v1")
+    monkeypatch.setenv("TOKEN", "secret-token")
+    monkeypatch.setenv("MODEL", "gpt-test")
+    monkeypatch.setenv("SITE_URL", "https://notes.example.com")
+    monkeypatch.setenv("API_KEY", "secret-key")
+
+    settings = load_settings(config_path)
+    settings.service.workspace_root = tmp_path / "workspaces"
+    service = WorkspaceInspectionService(settings)
+    unmanaged = tmp_path / "outside"
+    unmanaged.mkdir()
+
+    with pytest.raises(ValueError, match="Refusing to remove unmanaged workspace path"):
+        service.cleanup_workspace(unmanaged)
