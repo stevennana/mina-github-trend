@@ -42,8 +42,8 @@ Required commands for this task:
 - make worker-smoke
 
 Previous known gaps from the last evaluation:
-- A live Docker acceptance proof that the container can actually build/start with the mounted `config`, `data`, `logs`, `runtime`, `artifacts`, and `workspaces` volumes and that `status`/`logs`/`stop` work against the running container.
-- Evidence for exit criterion 1 beyond static contract checks (`docker-compose config`) and host-side installed-script E2E coverage.
+- Exit criterion 1 is not yet satisfied in substance: there is no successful end-to-end Docker proof that the image builds, the container starts with the mounted volumes, and `mghtrend status/logs/stop` work against the running container.
+- The active task document itself records that live Docker validation remains blocked and unproven, which conflicts with the evaluator note to promote only when Docker/operator behavior works end-to-end.
 
 
 
