@@ -285,3 +285,17 @@ Worker stalled. Stopping loop for triage.
 - worker-summary: Closed the remaining acceptance gap by making the dry-run no-contact contract explicit and test-proven. I tightened the dry-run coverage in [tests/e2e/test_cli_foundation.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/e2e/test_cli_foundation.py) and [tests/integration/test_foundation_service.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/integration/test_foundation_service.py) so a configured Minakeep publisher still receives zero requests during `--dry-run` while artifacts and run history are retained. I also updated the feature spec in [docs/product-specs/minakeep-publishing-run-history.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/product-specs/minakeep-publishing-run-history.md) and logged the work in [docs/exec-plans/active/025-minakeep-publishing-run-history-acceptance-and-edge-coverage.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/exec-plans/active/025-minakeep-publishing-run-history-acceptance-and-edge-coverage.md).
 - evaluator: started
 - evaluator: status=done promotion=true Task 025 is complete in substance. The implementation already enforces the dry-run skip-before-publication path in the worker, and the added integration and CLI E2E coverage now explicitly proves that a configured publisher is not called during `--dry-run` while retained artifacts and a run-history row are still persisted. The product spec and active exec plan were also updated to make that contract explicit, and `make verify` passed. -> state/artifacts/20260327T041729-025-minakeep-publishing-run-history-acceptance-and-edge-coverage/evaluator.log
+- commit: commit: created
+- promote: Promoted 025-minakeep-publishing-run-history-acceptance-and-edge-coverage -> 026-docker-operator-operations-foundation
+- backlog: rendered current=026-docker-operator-operations-foundation
+- health: oo!oxxooooxoxooxooooo
+- cycle: finished
+
+### cycle 2026-03-27T04:25:42+09:00 task=026-docker-operator-operations-foundation
+- artifacts: state/artifacts/20260327T042542-026-docker-operator-operations-foundation
+- prompt: rendered -> scripts/ralph/generated/current-task-prompt.txt
+- worker: started
+- worker: completed -> state/artifacts/20260327T042542-026-docker-operator-operations-foundation/worker.jsonl
+- worker-summary: **What Changed**
+- evaluator: started
+- evaluator: status=done promotion=true The task is complete as a foundation slice. The repo now has the minimum Docker/operator wiring in place: a Dockerfile that installs from locked inputs and exposes the shared `mghtrend` CLI entrypoint, a Compose contract that defaults to the foreground daemon with mounted durable paths, a `.dockerignore` that excludes local state and secret config inputs, and `worker-smoke` aligned to the same foreground path. The required checks passed, and the new unit contract coverage plus existing CLI/integration coverage substantiate the claimed foundation without broadening into the full containerized vertical slice, which is explicitly deferred to task 027. -> state/artifacts/20260327T042542-026-docker-operator-operations-foundation/evaluator.log

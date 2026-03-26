@@ -2,40 +2,42 @@ Read the following repository documents before making changes:
 - AGENTS.md
 - ARCHITECTURE.md
 - docs/CLI_SURFACE.md
-- docs/product-specs/minakeep-publishing-run-history.md
-- docs/exec-plans/active/025-minakeep-publishing-run-history-acceptance-and-edge-coverage.md
+- docs/product-specs/docker-operator-operations.md
+- docs/exec-plans/active/026-docker-operator-operations-foundation.md
 
-Current task id: 025-minakeep-publishing-run-history-acceptance-and-edge-coverage
-Current task title: Minakeep publishing and run history: Acceptance And Edge Coverage
+Current task id: 026-docker-operator-operations-foundation
+Current task title: Docker and operator operations: Foundation
 
 Objective:
-Close the remaining minakeep publishing and run history acceptance, edge-case, and coverage gaps.
+Prepare the minimum foundation needed to deliver the first docker and operator operations slice without broadening into the full feature.
 
 Scope:
-- close the remaining acceptance and edge-case gaps for minakeep publishing and run history
-- make the remaining minakeep publishing and run history acceptance criteria and edge handling explicit in implementation and docs
+- establish the minimum implementation and repo wiring needed for the first docker and operator operations slice
+- prepare the repo contracts, docs, and checks needed to deliver the first docker and operator operations path safely
 
 Out of scope:
 - unrelated feature fronts
 - future product expansion beyond this feature
-- other planned minakeep publishing and run history slices outside this task
+- other planned docker and operator operations slices outside this task
 
 Exit criteria:
-1. dry-runs preserve artifacts and run history without contacting the Minakeep API
+1. The minimum enabling work for the first docker and operator operations slice is in place.
 2. The task's required checks pass.
 
 Required checks:
 - make verify
+- make worker-smoke
 
 Evaluator notes:
-Promote only when the remaining acceptance and edge-case gaps for minakeep publishing and run history are closed in substance.
-Promote only when the minakeep publishing and run history behavior works end-to-end in substance.
+Promote only when the minimum enabling work for docker and operator operations is actually in place.
+Promote only when the docker and operator operations behavior works end-to-end in substance.
 
 Required repository artifacts for this task:
 - none
 
 Required commands for this task:
 - make verify
+- make worker-smoke
 
 Previous known gaps from the last evaluation:
 - none

@@ -5,7 +5,7 @@
   "id": "025-minakeep-publishing-run-history-acceptance-and-edge-coverage",
   "title": "Minakeep publishing and run history: Acceptance And Edge Coverage",
   "order": 25,
-  "status": "active",
+  "status": "completed",
   "next_task_on_success": "026-docker-operator-operations-foundation",
   "prompt_docs": [
     "AGENTS.md",
@@ -20,7 +20,8 @@
   "human_review_triggers": [
     "The task broadens into unrelated feature work.",
     "The deterministic checks do not actually prove the claimed behavior."
-  ]
+  ],
+  "completed_at": "2026-03-26T19:25:11.976Z"
 }
 ```
 
@@ -65,3 +66,4 @@ Promote only when the minakeep publishing and run history behavior works end-to-
 - 2026-03-26T19:18:48Z: reviewed the existing worker, CLI history, and publication persistence paths; found the vertical slice already implemented and reused it instead of replacing it.
 - 2026-03-26T19:18:48Z: tightened dry-run acceptance coverage by asserting configured Minakeep publication stays uncalled while artifacts and run history are still retained, and made that no-contact dry-run contract explicit in the product spec.
 - 2026-03-26T19:21:13Z: `make verify` passed after the dry-run no-contact coverage/doc updates.
+- 2026-03-26T19:25:11.976Z: automatically promoted after deterministic checks and evaluator approval.

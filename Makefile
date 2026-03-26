@@ -23,7 +23,7 @@ test: test-unit test-integration test-e2e
 verify: lint typecheck test
 
 worker-smoke:
-	uv run python -m mghtrend.worker.main --once
+	uv run mghtrend run --once
 
 worker-logged:
 	mkdir -p logs

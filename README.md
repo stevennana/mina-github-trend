@@ -13,7 +13,7 @@ This repository is currently at the bootstrap-foundation stage. The docs tree, R
 - `make typecheck` runs mypy over `src/`.
 - `make test-unit`, `make test-integration`, and `make test-e2e` run the three test tiers.
 - `make verify` is the promotion gate: lint, typecheck, and all tests.
-- `make worker-smoke` proves the worker entrypoint and runtime path can boot.
+- `make worker-smoke` proves the foreground daemon entrypoint and runtime path can boot.
 - `make worker-logged` runs the worker with operator-visible logs under `logs/`.
 
 ## Entry Points
@@ -34,4 +34,4 @@ The generated `config/mghtrend.toml` is intentionally non-secret. The external s
 
 ## Docker
 
-The foundation ships with a `Dockerfile` and `docker-compose.yml`. The Compose path mounts `data/`, `logs/`, `runtime/`, `artifacts/`, and `workspaces/` so the daemon state and retained note artifacts survive container restarts.
+The foundation ships with a `Dockerfile` and `docker-compose.yml`. The image exposes the same `mghtrend` CLI used on the host, and the Compose service defaults to `run --config /app/config/mghtrend.toml` against mounted `data/`, `logs/`, `runtime/`, `artifacts/`, and `workspaces/` directories so daemon state and retained note artifacts survive container restarts.

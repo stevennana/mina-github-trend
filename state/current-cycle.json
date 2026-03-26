@@ -1,8 +1,8 @@
 {
-  "task_id": "025-minakeep-publishing-run-history-acceptance-and-edge-coverage",
-  "started_at": "2026-03-27T04:17:29+09:00",
-  "artifact_dir": "state/artifacts/20260327T041729-025-minakeep-publishing-run-history-acceptance-and-edge-coverage",
+  "task_id": "026-docker-operator-operations-foundation",
+  "started_at": "2026-03-27T04:25:42+09:00",
+  "artifact_dir": "state/artifacts/20260327T042542-026-docker-operator-operations-foundation",
   "phase": "commit",
   "status": "running",
-  "updated_at": "2026-03-26T19:25:11.818Z"
+  "updated_at": "2026-03-26T19:36:19.093Z"
 }

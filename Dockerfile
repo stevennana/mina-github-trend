@@ -7,7 +7,7 @@ WORKDIR /app
 
 RUN pip install --no-cache-dir uv
 
-COPY pyproject.toml README.md ./
+COPY pyproject.toml uv.lock README.md ./
 COPY src ./src
 COPY scripts ./scripts
 COPY AGENTS.md ARCHITECTURE.md ./
@@ -15,8 +15,9 @@ COPY docs ./docs
 COPY .env.example ./
 COPY config/mghtrend.toml.example ./config/mghtrend.toml.example
 
-RUN uv sync
+RUN uv sync --frozen --no-dev
 
 VOLUME ["/app/data", "/app/logs", "/app/runtime", "/app/artifacts", "/app/workspaces"]
 
-ENTRYPOINT ["uv", "run", "mghtrend", "run"]
+ENTRYPOINT ["uv", "run", "mghtrend"]
+CMD ["run"]

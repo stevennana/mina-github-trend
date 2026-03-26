@@ -68,6 +68,7 @@ Describe the operator-facing command surface of mina-github-trend so an agent ca
 
 ## Operator Notes
 - the background daemon and CLI communicate through a Unix domain socket on host installs and inside the container
+- the Docker image exposes the same `mghtrend` command surface as the host install, with Compose defaulting the container command to `run --config /app/config/mghtrend.toml`
 - when Unix domain sockets are unavailable in a restricted environment, the same control-plane commands may transparently fall back to a local loopback endpoint so operator behavior stays equivalent
 - if the daemon disappears without a graceful shutdown, operator inspection commands surface recovered stale state and the next startup performs runtime/workspace repair automatically
 - real runs create private Minakeep notes by default; a later override path may publish immediately

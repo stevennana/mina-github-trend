@@ -15,7 +15,7 @@ services:
       MODEL: ${MODEL:-}
       SITE_URL: ${SITE_URL:-}
       API_KEY: ${API_KEY:-}
-    command: ["uv", "run", "mghtrend", "run"]
+    command: ["run", "--config", "/app/config/mghtrend.toml"]
     volumes:
       - ./config/mghtrend.toml:/app/config/mghtrend.toml:ro
       - ./data:/app/data

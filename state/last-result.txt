@@ -1,3 +1,12 @@
-Closed the remaining acceptance gap by making the dry-run no-contact contract explicit and test-proven. I tightened the dry-run coverage in [tests/e2e/test_cli_foundation.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/e2e/test_cli_foundation.py) and [tests/integration/test_foundation_service.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/integration/test_foundation_service.py) so a configured Minakeep publisher still receives zero requests during `--dry-run` while artifacts and run history are retained. I also updated the feature spec in [docs/product-specs/minakeep-publishing-run-history.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/product-specs/minakeep-publishing-run-history.md) and logged the work in [docs/exec-plans/active/025-minakeep-publishing-run-history-acceptance-and-edge-coverage.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/exec-plans/active/025-minakeep-publishing-run-history-acceptance-and-edge-coverage.md).
+**What Changed**
+- Tightened the Docker foundation in [Dockerfile](/Users/stevenna/PycharmProjects/mina-github-trend/Dockerfile#L10) and [docker-compose.yml](/Users/stevenna/PycharmProjects/mina-github-trend/docker-compose.yml#L1): the image now exposes the base `mghtrend` CLI, Docker builds use `uv.lock`, and Compose defaults to `run --config /app/config/mghtrend.toml` with the mounted runtime paths.
+- Added [`.dockerignore`](/Users/stevenna/PycharmProjects/mina-github-trend/.dockerignore#L1) so local state and secret config stay out of the Docker build context.
+- Aligned [`worker-smoke`](/Users/stevenna/PycharmProjects/mina-github-trend/Makefile#L25) with the same foreground daemon entrypoint the container will use, and added deterministic repo-contract coverage in [test_docker_operator_contract.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/unit/test_docker_operator_contract.py#L1).
+- Updated the Docker-facing docs in [CLI_SURFACE.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/CLI_SURFACE.md#L69), [docker-operator-operations.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/product-specs/docker-operator-operations.md#L9), and the task log in [026-docker-operator-operations-foundation.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/exec-plans/active/026-docker-operator-operations-foundation.md#L58).
 
-`make verify` passed, so the stated exit criteria appear satisfied. I also wrote the operator handoff summary to [state/last-result.txt](/Users/stevenna/PycharmProjects/mina-github-trend/state/last-result.txt).
+**Verification**
+- `make verify` passed.
+- `make worker-smoke` passed.
+- The exit criteria appear satisfied for task `026`.
+
+Operator handoff was written to [state/last-result.txt](/Users/stevenna/PycharmProjects/mina-github-trend/state/last-result.txt#L1). Nothing remains for task 026; task 027 can build the first end-to-end Docker/operator slice on this foundation.
