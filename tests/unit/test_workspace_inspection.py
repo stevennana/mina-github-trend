@@ -6,7 +6,12 @@ import pytest
 
 from mghtrend.application.workspace import WorkspaceInspectionService
 from mghtrend.config import load_settings
-from mghtrend.domain.workspace import build_tree_summary, find_readme, select_manifest_paths
+from mghtrend.domain.workspace import (
+    build_tree_summary,
+    find_readme,
+    select_manifest_paths,
+    select_source_paths,
+)
 
 
 def test_workspace_domain_selects_readme_manifests_and_tree_summary_without_secrets(
@@ -24,11 +29,14 @@ def test_workspace_domain_selects_readme_manifests_and_tree_summary_without_secr
 
     readme = find_readme(repo_path)
     manifests = select_manifest_paths(repo_path)
+    source_files = select_source_paths(repo_path)
     tree_summary = build_tree_summary(repo_path)
 
     assert readme is not None
     assert readme.name == "README.md"
     assert [path.name for path in manifests] == ["pyproject.toml"]
+    expected_source = (repo_path / "src" / "main.py").as_posix()
+    assert [path.as_posix() for path in source_files] == [expected_source]
     assert "README.md" in tree_summary
     assert "pyproject.toml" in tree_summary
     assert "src/main.py" in tree_summary

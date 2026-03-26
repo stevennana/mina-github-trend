@@ -7,8 +7,8 @@
 - [x] 014-trending-discovery-selection-foundation — Trending discovery and candidate selection: Foundation
 - [x] 015-trending-discovery-selection-first-vertical-slice — Trending discovery and candidate selection: First Vertical Slice
 - [x] 016-trending-discovery-selection-acceptance-and-edge-coverage — Trending discovery and candidate selection: Acceptance And Edge Coverage
-- [ ] 017-workspace-management-static-inspection-foundation — Workspace management and static repository inspection: Foundation ← current
-- [ ] 018-workspace-management-static-inspection-first-vertical-slice — Workspace management and static repository inspection: First Vertical Slice
+- [x] 017-workspace-management-static-inspection-foundation — Workspace management and static repository inspection: Foundation
+- [ ] 018-workspace-management-static-inspection-first-vertical-slice — Workspace management and static repository inspection: First Vertical Slice ← current
 - [ ] 019-workspace-management-static-inspection-acceptance-and-edge-coverage — Workspace management and static repository inspection: Acceptance And Edge Coverage
 - [ ] 020-editorial-generation-retained-artifacts-foundation — Editorial generation and retained artifacts: Foundation
 - [ ] 021-editorial-generation-retained-artifacts-first-vertical-slice — Editorial generation and retained artifacts: First Vertical Slice

@@ -5,7 +5,7 @@
   "id": "018-workspace-management-static-inspection-first-vertical-slice",
   "title": "Workspace management and static repository inspection: First Vertical Slice",
   "order": 18,
-  "status": "queued",
+  "status": "active",
   "next_task_on_success": "019-workspace-management-static-inspection-acceptance-and-edge-coverage",
   "prompt_docs": [
     "AGENTS.md",
@@ -62,3 +62,6 @@ Promote only when the workspace management and static repository inspection beha
 
 - Start here. Append timestamped progress notes as work lands.
 - Note when existing partial implementations were found and reused instead of replaced.
+- 2026-03-26T17:06:30.878Z: restored as current task after 017-workspace-management-static-inspection-foundation promotion.
+- 2026-03-26T17:10:47Z: Reused the existing run-scoped workspace creation, stale-workspace cleanup, shallow clone path, and worker inspection trigger instead of replacing them, then closed the slice gaps by adding structured clone metadata plus deterministic representative source-file evidence selection alongside the existing README/manifest/tree evidence flow.
+- 2026-03-26T17:10:47Z: Tightened unit, integration, and worker-trigger coverage so the task now proves source-file evidence stays in the intended static file classes, clone success metadata is recorded, and successful inspection still leaves no workspace behind.

@@ -5,17 +5,20 @@ Read these documents before deciding:
 - ARCHITECTURE.md
 - docs/CLI_SURFACE.md
 - docs/product-specs/workspace-management-static-inspection.md
-- docs/exec-plans/active/017-workspace-management-static-inspection-foundation.md
+- docs/exec-plans/active/018-workspace-management-static-inspection-first-vertical-slice.md
 
-Current task id: 017-workspace-management-static-inspection-foundation
-Current task title: Workspace management and static repository inspection: Foundation
+Current task id: 018-workspace-management-static-inspection-first-vertical-slice
+Current task title: Workspace management and static repository inspection: First Vertical Slice
 
 Objective:
-Prepare the minimum foundation needed to deliver the first workspace management and static repository inspection slice without broadening into the full feature.
+Implement the first promotion-ready workspace management and static repository inspection slice.
 
 Scope:
-- establish the minimum implementation and repo wiring needed for the first workspace management and static repository inspection slice
-- prepare the repo contracts, docs, and checks needed to deliver the first workspace management and static repository inspection path safely
+- create run-scoped workspace directories under the configured workspace root
+- clone repositories shallowly with depth 1 and record clone timing and outcome
+- select README, manifests, tree summary, and representative source files as evidence
+- avoid executing code, installing dependencies, or reading repo-provided secrets
+- delete workspaces on success, failure, and daemon startup repair
 
 Out of scope:
 - unrelated feature fronts
@@ -23,27 +26,27 @@ Out of scope:
 - other planned workspace management and static repository inspection slices outside this task
 
 Exit criteria:
-1. The minimum enabling work for the first workspace management and static repository inspection slice is in place.
-2. The task's required checks pass.
+1. a successful or failed run leaves no workspace behind
+2. inspection gathers structured evidence from the intended file classes only
+3. The task's required checks pass.
 
 Evaluator notes:
-Promote only when the minimum enabling work for workspace management and static repository inspection is actually in place.
 Promote only when the workspace management and static repository inspection behavior works end-to-end in substance.
 
 Deterministic check summary:
 {
-  "checked_at": "2026-03-26T17:04:25.457Z",
-  "task_id": "017-workspace-management-static-inspection-foundation",
+  "checked_at": "2026-03-26T17:14:10.237Z",
+  "task_id": "018-workspace-management-static-inspection-first-vertical-slice",
   "commands": [
     {
       "command": "make verify",
       "ok": true,
-      "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 20 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 10 items\n\ntests/unit/test_config.py .                                              [ 10%]\ntests/unit/test_discovery_selection.py .......                           [ 80%]\ntests/unit/test_workspace_inspection.py ..                               [100%]\n\n============================== 10 passed in 0.07s ==============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 12 items\n\ntests/integration/test_foundation_service.py ............                [100%]\n\n============================== 12 passed in 0.36s ==============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 9 items\n\ntests/e2e/test_cli_foundation.py .........                               [100%]\n\n============================== 9 passed in 36.90s ==============================\n"
+      "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 20 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 10 items\n\ntests/unit/test_config.py .                                              [ 10%]\ntests/unit/test_discovery_selection.py .......                           [ 80%]\ntests/unit/test_workspace_inspection.py ..                               [100%]\n\n============================== 10 passed in 0.07s ==============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 12 items\n\ntests/integration/test_foundation_service.py ............                [100%]\n\n============================== 12 passed in 0.36s ==============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 9 items\n\ntests/e2e/test_cli_foundation.py .........                               [100%]\n\n============================== 9 passed in 36.72s ==============================\n"
     },
     {
       "command": "make worker-smoke",
       "ok": true,
-      "output": "uv run python -m mghtrend.worker.main --once\n[03/27/26 02:04:25] INFO     Bootstrap smoke completed for data/mghtrend.db     \n"
+      "output": "uv run python -m mghtrend.worker.main --once\n[03/27/26 02:14:10] INFO     Bootstrap smoke completed for data/mghtrend.db     \n"
     }
   ],
   "missing_files": [],
@@ -51,9 +54,9 @@ Deterministic check summary:
 }
 
 Worker handoff summary from the last run:
-Implemented the task-017 foundation in [workspace.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/domain/workspace.py), [workspace.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/application/workspace.py), and [main.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/worker/main.py). The repo now has a minimal run-scoped workspace/inspection path for deterministic local repos: create a workspace, shallow-clone with `git`, collect constrained static evidence (`README`, manifests, tree summary), exclude secret-like files from evidence, and always clean up the workspace on success or failure. I kept the live GitHub fetch path selection-only for now, and only advanced the deterministic local `--candidates-file` path into `workspace-inspection`, which keeps this slice narrow.
+Implemented task 018 in [workspace.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/domain/workspace.py) and [workspace.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/application/workspace.py). The slice now records structured shallow-clone metadata on successful inspection, adds deterministic representative source-file evidence alongside README/manifests/tree summary, and keeps the existing guaranteed workspace cleanup on success and failure. I also updated the task log in [018-workspace-management-static-inspection-first-vertical-slice.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/exec-plans/active/018-workspace-management-static-inspection-first-vertical-slice.md) and tightened proof in [test_workspace_inspection.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/unit/test_workspace_inspection.py) and [test_foundation_service.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/integration/test_foundation_service.py).
 
-I added proof in [test_workspace_inspection.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/unit/test_workspace_inspection.py), [test_foundation_service.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/integration/test_foundation_service.py), and [test_cli_foundation.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/e2e/test_cli_foundation.py), updated [CLI_SURFACE.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/CLI_SURFACE.md) and the task log in [017-workspace-management-static-inspection-foundation.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/exec-plans/active/017-workspace-management-static-inspection-foundation.md), and wrote the operator handoff to [last-result.txt](/Users/stevenna/PycharmProjects/mina-github-trend/state/last-result.txt). `UV_CACHE_DIR=$PWD/.uv-cache make verify` passed and `UV_CACHE_DIR=$PWD/.uv-cache make worker-smoke` passed, so the exit criteria appear satisfied. Unrelated existing worktree changes were left untouched.
+`make verify` passed. `make worker-smoke` passed. The task’s exit criteria appear satisfied. I wrote the operator handoff summary to [last-result.txt](/Users/stevenna/PycharmProjects/mina-github-trend/state/last-result.txt). Unrelated pre-existing worktree changes were left untouched.
 
 Your job:
 - inspect the repository and current implementation

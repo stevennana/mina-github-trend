@@ -244,10 +244,15 @@ def test_workspace_inspection_service_clones_local_repo_collects_evidence_and_cl
     )
 
     assert result.run_id == "manual-test"
+    assert result.clone is not None
+    assert result.clone.outcome == "success"
+    assert result.clone.depth == 1
+    assert result.clone.duration_ms >= 0
     assert result.evidence.readme is not None
     assert result.evidence.readme.path == "README.md"
     assert result.evidence.manifests[0].path == "pyproject.toml"
     assert "src/main.py" in result.evidence.tree_summary
+    assert [source.path for source in result.evidence.source_files] == ["src/main.py"]
     assert ".env" not in result.evidence.tree_summary
     assert not (settings.service.workspace_root / "manual-test").exists()
 
@@ -562,6 +567,8 @@ def test_worker_trigger_inspects_local_candidate_and_cleans_workspace(
     assert response["ok"] is True
     assert "inspected owner/fixture" in str(response["message"])
     assert response["inspection"] is not None
+    assert response["inspection"]["clone"]["outcome"] == "success"
+    assert response["inspection"]["evidence"]["source_files"][0]["path"] == "src/main.py"
     assert len(runs) == 1
     assert runs[0].status == "inspected"
     assert runs[0].selected_repo == "owner/fixture"

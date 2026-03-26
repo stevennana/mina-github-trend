@@ -2,18 +2,21 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+import time
 from pathlib import Path
 from urllib.parse import urlparse
 
 from mghtrend.config import Settings
 from mghtrend.domain.discovery import TrendingCandidate
 from mghtrend.domain.workspace import (
+    CloneMetadata,
     StaticRepositoryEvidence,
     WorkspaceInspectionResult,
     build_tree_summary,
     find_readme,
     read_text_evidence,
     select_manifest_paths,
+    select_source_paths,
 )
 
 
@@ -30,13 +33,14 @@ class WorkspaceInspectionService:
         workspace_path = self.create_run_workspace(run_id)
         repository_path = workspace_path / "repo"
         try:
-            self.clone_repository(candidate.repo_url, repository_path)
+            clone = self.clone_repository(candidate.repo_url, repository_path)
             evidence = self.inspect_repository(repository_path)
             return WorkspaceInspectionResult(
                 run_id=run_id,
                 workspace_path=str(workspace_path),
                 repository_path=str(repository_path),
                 evidence=evidence,
+                clone=clone,
             )
         finally:
             self.cleanup_workspace(workspace_path)
@@ -56,7 +60,8 @@ class WorkspaceInspectionService:
             raise ValueError(f"Refusing to remove unmanaged workspace path: {workspace_path}")
         shutil.rmtree(target)
 
-    def clone_repository(self, repo_url: str, destination: Path) -> None:
+    def clone_repository(self, repo_url: str, destination: Path) -> CloneMetadata:
+        started = time.monotonic()
         command = [
             "git",
             "-c",
@@ -74,10 +79,11 @@ class WorkspaceInspectionService:
             capture_output=True,
             text=True,
         )
+        duration_ms = int((time.monotonic() - started) * 1000)
         if result.returncode == 0:
-            return
+            return CloneMetadata(outcome="success", duration_ms=duration_ms)
         detail = result.stderr.strip() or result.stdout.strip() or "unknown git clone error"
-        raise RuntimeError(f"git clone failed for {repo_url}: {detail}")
+        raise RuntimeError(f"git clone failed for {repo_url} after {duration_ms}ms: {detail}")
 
     def inspect_repository(self, repository_path: Path) -> StaticRepositoryEvidence:
         max_file_bytes = self.settings.analysis.max_file_bytes
@@ -100,10 +106,19 @@ class WorkspaceInspectionService:
             for path in select_manifest_paths(repository_path)
         )
         tree_summary = build_tree_summary(repository_path, limit=self.settings.analysis.max_files)
+        source_files = tuple(
+            read_text_evidence(
+                path,
+                max_file_bytes=max_file_bytes,
+                relative_to=repository_path,
+            )
+            for path in select_source_paths(repository_path)
+        )
         return StaticRepositoryEvidence(
             readme=readme,
             manifests=manifests,
             tree_summary=tree_summary,
+            source_files=source_files,
         )
 
 

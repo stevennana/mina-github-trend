@@ -1,1 +1,1 @@
-017-workspace-management-static-inspection-foundation
+018-workspace-management-static-inspection-first-vertical-slice

@@ -1,38 +1,44 @@
 {
-  "checked_at": "2026-03-26T17:06:30.615Z",
-  "task_id": "017-workspace-management-static-inspection-foundation",
-  "status": "done",
-  "promotion_eligible": true,
+  "checked_at": "2026-03-26T17:16:20.236Z",
+  "task_id": "018-workspace-management-static-inspection-first-vertical-slice",
+  "status": "not_done",
+  "promotion_eligible": false,
   "deterministic": {
-    "checked_at": "2026-03-26T17:04:25.457Z",
-    "task_id": "017-workspace-management-static-inspection-foundation",
+    "checked_at": "2026-03-26T17:14:10.237Z",
+    "task_id": "018-workspace-management-static-inspection-first-vertical-slice",
     "commands": [
       {
         "command": "make verify",
         "ok": true,
-        "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 20 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 10 items\n\ntests/unit/test_config.py .                                              [ 10%]\ntests/unit/test_discovery_selection.py .......                           [ 80%]\ntests/unit/test_workspace_inspection.py ..                               [100%]\n\n============================== 10 passed in 0.07s ==============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 12 items\n\ntests/integration/test_foundation_service.py ............                [100%]\n\n============================== 12 passed in 0.36s ==============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 9 items\n\ntests/e2e/test_cli_foundation.py .........                               [100%]\n\n============================== 9 passed in 36.90s ==============================\n"
+        "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 20 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 10 items\n\ntests/unit/test_config.py .                                              [ 10%]\ntests/unit/test_discovery_selection.py .......                           [ 80%]\ntests/unit/test_workspace_inspection.py ..                               [100%]\n\n============================== 10 passed in 0.07s ==============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 12 items\n\ntests/integration/test_foundation_service.py ............                [100%]\n\n============================== 12 passed in 0.36s ==============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 9 items\n\ntests/e2e/test_cli_foundation.py .........                               [100%]\n\n============================== 9 passed in 36.72s ==============================\n"
       },
       {
         "command": "make worker-smoke",
         "ok": true,
-        "output": "uv run python -m mghtrend.worker.main --once\n[03/27/26 02:04:25] INFO     Bootstrap smoke completed for data/mghtrend.db     \n"
+        "output": "uv run python -m mghtrend.worker.main --once\n[03/27/26 02:14:10] INFO     Bootstrap smoke completed for data/mghtrend.db     \n"
       }
     ],
     "missing_files": [],
     "pass": true
   },
   "llm": {
-    "decision": "done",
-    "recommend_promotion": true,
-    "confidence": 0.89,
-    "summary": "The foundation slice is in place in substance. The repo now has a minimal end-to-end workspace inspection path for deterministic local candidates: run-scoped workspace creation, shallow local clone via git, constrained static evidence capture for README/manifests/tree summary with secret-like file exclusion, guaranteed cleanup on success and failure, worker/CLI wiring through `trigger --dry-run --candidates-file`, and coverage at unit, integration, and CLI E2E levels. The checked required commands also passed. The live GitHub-triggered inspection path is still intentionally deferred, which is consistent with this foundation task rather than a blocker for it.",
+    "decision": "not_done",
+    "recommend_promotion": false,
+    "confidence": 0.93,
+    "summary": "Task 018 is close, but not promotion-ready. The main gap is daemon startup repair: `src/mghtrend/application/foundation.py` only removes workspace directories older than `stale_workspace_hours`, while the task/spec/docs require the next startup after a crash or forced stop to remove leftover workspaces. The current tests only prove cleanup for artificially aged directories, so the claimed startup-repair behavior is not established in substance.",
     "satisfied_exit_criteria": [
-      "Minimum enabling work for the first workspace-management/static-inspection slice is present through the deterministic local candidate path.",
       "Required checks passed: `make verify` and `make worker-smoke`.",
-      "Workspace management and static inspection behavior is proven end-to-end in the narrow foundation path by unit, integration, and CLI E2E coverage."
+      "Successful and failed direct inspection paths clean their run-scoped workspaces.",
+      "Inspection evidence is structured and limited to README, manifests, tree summary, and representative source files with secret-like files excluded in the covered cases."
     ],
-    "missing_requirements": [],
-    "human_review_triggers": []
+    "missing_requirements": [
+      "Daemon startup repair is not sufficient: a fresh leftover workspace from an immediate crash/restart can remain because cleanup is age-gated by `stale_workspace_hours` instead of being repaired on next startup.",
+      "The deterministic and E2E proof does not cover the required startup-repair behavior in general; it only covers removal of an old workspace after its mtime is forced past the age threshold."
+    ],
+    "human_review_triggers": [
+      "The deterministic checks do not actually prove the claimed behavior.",
+      "Implementation and documented startup-repair semantics are currently misaligned."
+    ]
   },
-  "summary": "The foundation slice is in place in substance. The repo now has a minimal end-to-end workspace inspection path for deterministic local candidates: run-scoped workspace creation, shallow local clone via git, constrained static evidence capture for README/manifests/tree summary with secret-like file exclusion, guaranteed cleanup on success and failure, worker/CLI wiring through `trigger --dry-run --candidates-file`, and coverage at unit, integration, and CLI E2E levels. The checked required commands also passed. The live GitHub-triggered inspection path is still intentionally deferred, which is consistent with this foundation task rather than a blocker for it."
+  "summary": "Task 018 is close, but not promotion-ready. The main gap is daemon startup repair: `src/mghtrend/application/foundation.py` only removes workspace directories older than `stale_workspace_hours`, while the task/spec/docs require the next startup after a crash or forced stop to remove leftover workspaces. The current tests only prove cleanup for artificially aged directories, so the claimed startup-repair behavior is not established in substance."
 }

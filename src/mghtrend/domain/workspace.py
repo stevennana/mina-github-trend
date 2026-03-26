@@ -23,6 +23,32 @@ MANIFEST_FILENAMES = frozenset(
         "pom.xml",
     }
 )
+SOURCE_FILE_EXTENSIONS = frozenset(
+    {
+        ".py",
+        ".js",
+        ".ts",
+        ".tsx",
+        ".jsx",
+        ".go",
+        ".rs",
+        ".java",
+        ".kt",
+        ".rb",
+        ".php",
+        ".c",
+        ".h",
+        ".cc",
+        ".cpp",
+        ".cs",
+        ".swift",
+        ".scala",
+        ".sh",
+        ".bash",
+        ".zsh",
+    }
+)
+SOURCE_PRIORITY_DIRECTORIES = frozenset({"src", "app", "lib", "cmd", "internal", "pkg"})
 IGNORED_DIRECTORY_NAMES = frozenset(
     {
         ".git",
@@ -47,6 +73,7 @@ SECRET_LIKE_FILENAMES = frozenset(
 )
 MAX_TREE_SUMMARY_ENTRIES = 40
 MAX_MANIFEST_FILES = 8
+MAX_SOURCE_FILES = 6
 
 
 @dataclass(slots=True)
@@ -76,11 +103,22 @@ class StaticRepositoryEvidence:
 
 
 @dataclass(slots=True)
+class CloneMetadata:
+    outcome: str
+    duration_ms: int
+    depth: int = 1
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(slots=True)
 class WorkspaceInspectionResult:
     run_id: str
     workspace_path: str
     repository_path: str
     evidence: StaticRepositoryEvidence
+    clone: CloneMetadata | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -88,6 +126,7 @@ class WorkspaceInspectionResult:
             "workspace_path": self.workspace_path,
             "repository_path": self.repository_path,
             "evidence": self.evidence.to_dict(),
+            "clone": self.clone.to_dict() if self.clone is not None else None,
         }
 
 
@@ -140,6 +179,29 @@ def select_manifest_paths(repo_path: Path) -> tuple[Path, ...]:
         if len(manifests) >= MAX_MANIFEST_FILES:
             break
     return tuple(manifests)
+
+
+def _source_priority(path: Path) -> tuple[int, int, str]:
+    return (
+        0 if any(part in SOURCE_PRIORITY_DIRECTORIES for part in path.parts[:-1]) else 1,
+        len(path.parts),
+        path.as_posix(),
+    )
+
+
+def select_source_paths(repo_path: Path, *, limit: int = MAX_SOURCE_FILES) -> tuple[Path, ...]:
+    source_files: list[Path] = []
+    for path in iter_repository_files(repo_path):
+        relative = path.relative_to(repo_path)
+        if path.name in MANIFEST_FILENAMES:
+            continue
+        if relative.name.lower() in {candidate.lower() for candidate in README_CANDIDATE_NAMES}:
+            continue
+        if path.suffix.lower() not in SOURCE_FILE_EXTENSIONS:
+            continue
+        source_files.append(path)
+    source_files.sort(key=lambda candidate: _source_priority(candidate.relative_to(repo_path)))
+    return tuple(source_files[:limit])
 
 
 def iter_repository_files(repo_path: Path) -> tuple[Path, ...]:

@@ -3,17 +3,20 @@ Read the following repository documents before making changes:
 - ARCHITECTURE.md
 - docs/CLI_SURFACE.md
 - docs/product-specs/workspace-management-static-inspection.md
-- docs/exec-plans/active/017-workspace-management-static-inspection-foundation.md
+- docs/exec-plans/active/018-workspace-management-static-inspection-first-vertical-slice.md
 
-Current task id: 017-workspace-management-static-inspection-foundation
-Current task title: Workspace management and static repository inspection: Foundation
+Current task id: 018-workspace-management-static-inspection-first-vertical-slice
+Current task title: Workspace management and static repository inspection: First Vertical Slice
 
 Objective:
-Prepare the minimum foundation needed to deliver the first workspace management and static repository inspection slice without broadening into the full feature.
+Implement the first promotion-ready workspace management and static repository inspection slice.
 
 Scope:
-- establish the minimum implementation and repo wiring needed for the first workspace management and static repository inspection slice
-- prepare the repo contracts, docs, and checks needed to deliver the first workspace management and static repository inspection path safely
+- create run-scoped workspace directories under the configured workspace root
+- clone repositories shallowly with depth 1 and record clone timing and outcome
+- select README, manifests, tree summary, and representative source files as evidence
+- avoid executing code, installing dependencies, or reading repo-provided secrets
+- delete workspaces on success, failure, and daemon startup repair
 
 Out of scope:
 - unrelated feature fronts
@@ -21,15 +24,15 @@ Out of scope:
 - other planned workspace management and static repository inspection slices outside this task
 
 Exit criteria:
-1. The minimum enabling work for the first workspace management and static repository inspection slice is in place.
-2. The task's required checks pass.
+1. a successful or failed run leaves no workspace behind
+2. inspection gathers structured evidence from the intended file classes only
+3. The task's required checks pass.
 
 Required checks:
 - make verify
 - make worker-smoke
 
 Evaluator notes:
-Promote only when the minimum enabling work for workspace management and static repository inspection is actually in place.
 Promote only when the workspace management and static repository inspection behavior works end-to-end in substance.
 
 Required repository artifacts for this task:
