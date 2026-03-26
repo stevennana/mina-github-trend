@@ -43,7 +43,8 @@ Required commands for this task:
 - make worker-smoke
 
 Previous known gaps from the last evaluation:
-- none
+- Daemon startup repair is not sufficient: a fresh leftover workspace from an immediate crash/restart can remain because cleanup is age-gated by `stale_workspace_hours` instead of being repaired on next startup.
+- The deterministic and E2E proof does not cover the required startup-repair behavior in general; it only covers removal of an old workspace after its mtime is forced past the age threshold.
 
 
 

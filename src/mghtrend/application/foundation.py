@@ -194,6 +194,22 @@ class FoundationService:
             removed.append(child)
         return removed
 
+    def repair_startup_workspaces(self) -> list[Path]:
+        self.ensure_runtime()
+        removed: list[Path] = []
+        root = self.settings.service.workspace_root.resolve()
+        if not root.exists():
+            return removed
+        for child in root.iterdir():
+            if not child.is_dir() or child.is_symlink():
+                continue
+            target = child.resolve()
+            if target == root or not target.is_relative_to(root):
+                continue
+            shutil.rmtree(target)
+            removed.append(child)
+        return removed
+
     def cleanup_stale_runtime_files(self) -> list[Path]:
         removed: list[Path] = []
         for path in (

@@ -180,6 +180,38 @@ def test_cleanup_stale_workspaces_removes_old_directories(
 
 
 @pytest.mark.integration
+def test_repair_startup_workspaces_removes_fresh_run_directories(
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "config.toml"
+    config_path.write_text("", encoding="utf-8")
+    monkeypatch.setenv("LLM_BASE", "https://llm.example.com/v1")
+    monkeypatch.setenv("TOKEN", "secret-token")
+    monkeypatch.setenv("MODEL", "gpt-test")
+    monkeypatch.setenv("SITE_URL", "https://notes.example.com")
+    monkeypatch.setenv("API_KEY", "secret-key")
+
+    settings = load_settings(config_path)
+    settings.service.workspace_root = tmp_path / "workspaces"
+    settings.service.runtime_dir = tmp_path / "runtime"
+    settings.service.logs_dir = tmp_path / "logs"
+    settings.service.artifacts_dir = tmp_path / "artifacts"
+    settings.service.data_dir = tmp_path / "data"
+    service = FoundationService(settings)
+    service.ensure_runtime()
+
+    fresh_dir = settings.service.workspace_root / "manual-crash"
+    fresh_dir.mkdir(parents=True)
+    (fresh_dir / "repo").mkdir()
+
+    removed = service.repair_startup_workspaces()
+
+    assert fresh_dir in removed
+    assert not fresh_dir.exists()
+
+
+@pytest.mark.integration
 def test_mark_stopped_clears_active_runtime_fields(
     tmp_path,
     monkeypatch: pytest.MonkeyPatch,

@@ -7,7 +7,7 @@ import subprocess
 import sys
 import time
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -483,7 +483,7 @@ def test_force_stop_clears_runtime_state_and_runtime_files(
 
 
 @pytest.mark.e2e
-def test_forced_kill_recovery_reconciles_runtime_and_cleans_stale_workspace_on_restart(
+def test_forced_kill_recovery_reconciles_runtime_and_repairs_fresh_workspace_on_restart(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -502,10 +502,9 @@ def test_forced_kill_recovery_reconciles_runtime_and_cleans_stale_workspace_on_r
     _wait_until(pid_file.exists)
     first_pid = int(pid_file.read_text(encoding="utf-8").strip())
 
-    stale_workspace = workspace_root / "stale-run"
-    stale_workspace.mkdir(parents=True)
-    old_timestamp = (datetime.now() - timedelta(hours=13)).timestamp()
-    os.utime(stale_workspace, (old_timestamp, old_timestamp))
+    leftover_workspace = workspace_root / "stale-run"
+    leftover_workspace.mkdir(parents=True)
+    (leftover_workspace / "repo").mkdir()
 
     os.kill(first_pid, signal.SIGKILL)
     _wait_until(lambda: not _heartbeat_fresh(heartbeat_file))
@@ -528,7 +527,7 @@ def test_forced_kill_recovery_reconciles_runtime_and_cleans_stale_workspace_on_r
         lambda: pid_file.exists()
         and int(pid_file.read_text(encoding="utf-8").strip()) != first_pid
     )
-    _wait_until(lambda: not stale_workspace.exists())
+    _wait_until(lambda: not leftover_workspace.exists())
 
     try:
         recovered_status = runner.invoke(app, ["status", "--config", str(config_path)])

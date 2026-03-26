@@ -41,9 +41,9 @@ def run_worker(
 
     service = FoundationService(settings)
     service.ensure_runtime()
-    cleaned = service.cleanup_stale_workspaces()
+    cleaned = service.repair_startup_workspaces()
     if cleaned:
-        logging.info("Removed %s stale workspaces during startup.", len(cleaned))
+        logging.info("Removed %s leftover workspaces during startup repair.", len(cleaned))
 
     if once:
         service.seed_idle_snapshot(
