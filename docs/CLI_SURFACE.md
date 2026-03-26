@@ -92,7 +92,8 @@ docker compose run --rm app run --once --config /app/config/mghtrend.toml
 - `config/mghtrend.toml` is the required host-side Compose prerequisite because the service reads `/app/config/mghtrend.toml` from the mounted `config/` directory
 - the Compose service mounts `data`, `logs`, `runtime`, `artifacts`, and `workspaces` from the host into `/app/...` so SQLite state, retained artifacts, workspaces, control-plane files, and file logs survive container replacement
 - operators can run `docker compose exec app mghtrend doctor --config /app/config/mghtrend.toml` to verify the mounted paths and in-container prerequisites before or after startup
-- the one-shot container smoke path is `docker compose run --rm app run --once --config /app/config/mghtrend.toml`, which exercises the same foreground daemon entrypoint as host-side `make worker-smoke`
+- in that Docker path, `doctor` surfaces the configured mounted paths for `data`, `logs`, `runtime`, `artifacts`, and `workspaces` alongside the database, socket, PID, and prerequisite check statuses so operators can confirm the container sees the expected `/app/...` volumes
+- the one-shot container smoke path is `docker compose run --rm app run --once --config /app/config/mghtrend.toml`, which exercises the same one-shot foreground path used by `make worker-smoke`
 
 ## CLI Non-Goals for v1
 - no interactive TUI dashboard in v1

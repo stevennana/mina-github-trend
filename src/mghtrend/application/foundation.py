@@ -109,22 +109,24 @@ class FoundationService:
         warnings: list[str] = []
         checks: list[tuple[str, str]] = []
 
-        def record(name: str, ok: bool, detail: str) -> None:
-            checks.append((name, "ok" if ok else detail))
+        def record(name: str, detail: str) -> None:
+            checks.append((name, detail))
 
         self.ensure_runtime()
 
         try:
             self.compute_next_run_at()
-            record("schedule", True, "valid")
+            record("schedule", "valid")
         except Exception as exc:  # pragma: no cover - defensive
             errors.append(f"Invalid cron/timezone configuration: {exc}")
-            record("schedule", False, "invalid")
+            record("schedule", "invalid")
 
         git_available = shutil.which("git") is not None
         if not git_available:
             errors.append("`git` is not available in PATH.")
-        record("git", git_available, "missing")
+            record("git", "missing")
+        else:
+            record("git", "available")
 
         required_directories = {
             "data_dir": self.settings.service.data_dir,
@@ -139,19 +141,19 @@ class FoundationService:
                 probe = path / ".write-probe"
                 probe.write_text("ok", encoding="utf-8")
                 probe.unlink()
-                record(name, True, str(path))
+                record(name, str(path))
             except OSError as exc:
                 errors.append(f"{name} is not writable: {exc}")
-                record(name, False, "not writable")
+                record(name, "not writable")
 
         if not self.settings.llm.base or not self.settings.llm.token or not self.settings.llm.model:
             errors.append(
                 "LLM env vars `LLM_BASE`, `TOKEN`, and `MODEL` are required "
                 "for real analysis runs."
             )
-            record("llm", False, "missing env")
+            record("llm", "missing env")
         else:
-            record("llm", True, "configured")
+            record("llm", "configured")
 
         if self.settings.publisher.enabled and not self.settings.publisher.dry_run:
             missing_publisher = [
@@ -167,14 +169,14 @@ class FoundationService:
                     "Minakeep publication is enabled but the following env vars are "
                     f"missing: {', '.join(missing_publisher)}"
                 )
-                record("publisher", False, "missing env")
+                record("publisher", "missing env")
             else:
-                record("publisher", True, "configured")
+                record("publisher", "configured")
         else:
             warnings.append(
                 "Publisher is disabled or dry-run only; real note publication will be skipped."
             )
-            record("publisher", True, "dry-run or disabled")
+            record("publisher", "dry-run or disabled")
 
         return ValidationResult(errors=errors, warnings=warnings, checks=checks)
 

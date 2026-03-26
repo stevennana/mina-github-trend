@@ -5,7 +5,7 @@
   "id": "027-docker-operator-operations-first-vertical-slice",
   "title": "Docker and operator operations: First Vertical Slice",
   "order": 27,
-  "status": "active",
+  "status": "completed",
   "next_task_on_success": "028-docker-operator-operations-acceptance-and-edge-coverage",
   "prompt_docs": [
     "AGENTS.md",
@@ -21,7 +21,8 @@
   "human_review_triggers": [
     "The task broadens into unrelated feature work.",
     "The deterministic checks do not actually prove the claimed behavior."
-  ]
+  ],
+  "completed_at": "2026-03-26T23:14:58.432Z"
 }
 ```
 
@@ -89,3 +90,4 @@ Promote only when the docker and operator operations behavior works end-to-end i
 - 2026-03-27T08:05:00+0900: Repaired the local setup by replacing the accidental `config/mghtrend.toml` directory with a real TOML file from `config/mghtrend.toml.example`, then re-ran `UV_CACHE_DIR=$PWD/.uv-cache make verify`, `UV_CACHE_DIR=$PWD/.uv-cache make worker-smoke`, `docker-compose build app`, `docker-compose up -d app`, `docker-compose exec app mghtrend status --config /app/config/mghtrend.toml`, `docker-compose exec app mghtrend logs --config /app/config/mghtrend.toml`, `docker-compose exec app mghtrend stop --config /app/config/mghtrend.toml`, and `docker-compose down`. The container stayed up, the in-container CLI surfaced live status and logs, and the foreground container stopped cleanly after the in-container stop command, satisfying exit criterion 1 in substance.
 - 2026-03-27T08:10:30+0900: Revalidated task 027 on top of the existing implementation without widening scope. `UV_CACHE_DIR=$PWD/.uv-cache make verify` passed again, including the Docker/operator contract assertions plus the installed-script `/app`-style CLI E2E coverage, and `UV_CACHE_DIR=$PWD/.uv-cache make worker-smoke` passed again through the same foreground `mghtrend run --once` path that Compose uses.
 - 2026-03-27T08:10:30+0900: Confirmed both `docker compose version` and `docker-compose version` resolve locally and `docker compose config` still renders the documented `run --config /app/config/mghtrend.toml --log-file /app/logs/daemon.log` command with bind mounts for `/app/config`, `/app/data`, `/app/logs`, `/app/runtime`, `/app/artifacts`, and `/app/workspaces`. A fresh live rerun from this sandbox is blocked again by Docker client/runtime permissions (`~/.docker/buildx/activity` write denial, credential-helper failures under local `DOCKER_CONFIG`, and Docker socket denial at `unix:///Users/stevenna/.docker/run/docker.sock`), so this session relies on the already-recorded 2026-03-27T08:05:00+0900 live `docker-compose build/up/exec/stop/down` acceptance proof for exit criterion 1.
+- 2026-03-26T23:14:58.432Z: automatically promoted after deterministic checks and evaluator approval.

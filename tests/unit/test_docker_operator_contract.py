@@ -93,6 +93,8 @@ def test_operator_docs_match_docker_compose_contract() -> None:
     )
     bind_mount_note = "config/` directory into `/app/config"
     cleanup_note = "rmdir config/mghtrend.toml"
+    doctor_note = "`doctor` surfaces the configured mounted paths"
+    startup_proof_note = "same one-shot foreground path used by `make worker-smoke`"
 
     assert prerequisite in readme
     assert prerequisite in cli_surface
@@ -103,3 +105,7 @@ def test_operator_docs_match_docker_compose_contract() -> None:
     assert cleanup_note in readme
     assert cleanup_note in cli_surface
     assert cleanup_note in product_spec
+    assert doctor_note in cli_surface
+    assert doctor_note in product_spec
+    assert startup_proof_note in cli_surface
+    assert startup_proof_note in product_spec

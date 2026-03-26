@@ -39,3 +39,5 @@ The foundation ships with a `Dockerfile` and `docker-compose.yml`. The image exp
 Before running the Compose path, create the host-mounted config file with either `cp config/mghtrend.toml.example config/mghtrend.toml` or `uv run mghtrend init --config config/mghtrend.toml`. Compose mounts the whole host `config/` directory into `/app/config`, and the daemon reads `/app/config/mghtrend.toml` from there.
 
 If `config/mghtrend.toml` accidentally became a directory from an earlier bad bind mount, remove it first with `rmdir config/mghtrend.toml` and then recreate the file from the example or `mghtrend init`.
+
+Use `docker compose exec app mghtrend doctor --config /app/config/mghtrend.toml` to confirm the container sees the expected mounted `data`, `logs`, `runtime`, `artifacts`, and `workspaces` paths before or after startup. The one-shot container proof remains `docker compose run --rm app run --once --config /app/config/mghtrend.toml`, matching the same foreground startup path exercised by `make worker-smoke`.

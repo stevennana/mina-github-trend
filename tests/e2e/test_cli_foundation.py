@@ -281,10 +281,16 @@ def test_doctor_reports_runtime_paths_under_operator_control(
 
     assert doctor_result.exit_code == 0
     assert "Doctor summary" in doctor_result.stdout
+    assert "Doctor checks" in doctor_result.stdout
     assert str(config_path) in compact_output
     assert str(settings.database_path) in compact_output
     assert str(settings.socket_path) in compact_output
     assert str(settings.pid_file) in compact_output
+    assert str(settings.service.data_dir) in compact_output
+    assert str(settings.service.logs_dir) in compact_output
+    assert str(settings.service.runtime_dir) in compact_output
+    assert str(settings.service.artifacts_dir) in compact_output
+    assert str(settings.service.workspace_root) in compact_output
 
 
 @pytest.mark.e2e
@@ -349,10 +355,16 @@ def test_installed_mghtrend_script_exposes_operator_flow_for_app_style_mounts(
     compact_doctor = _compact_output(doctor_result.stdout)
     assert doctor_result.returncode == 0, doctor_result.stderr
     assert "Doctor summary" in doctor_result.stdout
+    assert "Doctor checks" in doctor_result.stdout
     assert str(config_path) in compact_doctor
     assert str(settings.database_path) in compact_doctor
     assert str(settings.socket_path) in compact_doctor
     assert str(settings.pid_file) in compact_doctor
+    assert str(settings.service.data_dir) in compact_doctor
+    assert str(settings.service.logs_dir) in compact_doctor
+    assert str(settings.service.runtime_dir) in compact_doctor
+    assert str(settings.service.artifacts_dir) in compact_doctor
+    assert str(settings.service.workspace_root) in compact_doctor
 
     process = subprocess.Popen(
         [

@@ -254,10 +254,18 @@ def doctor(config: Path | None = CONFIG_OPTION) -> None:
     summary.add_row("PID file", str(settings.pid_file))
     summary.add_row("Validation", "ok" if result.ok else "errors present")
     console.print(summary)
+    checks = Table(title="Doctor checks")
+    checks.add_column("Check")
+    checks.add_column("Status", overflow="fold")
+    for name, status in result.checks:
+        checks.add_row(name, status)
+    console.print(checks)
     console.print(f"Config path: {report['config_path']}")
     console.print(f"Database path: {report['database_path']}")
     console.print(f"Socket path: {settings.socket_path}")
     console.print(f"PID file: {settings.pid_file}")
+    for name, status in result.checks:
+        console.print(f"Check {name}: {status}")
     _render_snapshot("Runtime snapshot", snapshot.to_dict())
     if result.warnings:
         for warning in result.warnings:

@@ -1,1 +1,1 @@
-027-docker-operator-operations-first-vertical-slice
+028-docker-operator-operations-acceptance-and-edge-coverage

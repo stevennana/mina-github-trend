@@ -30,6 +30,7 @@ docker compose run --rm app run --once --config /app/config/mghtrend.toml
 - `config/mghtrend.toml` is the required host-side Compose prerequisite because the service reads `/app/config/mghtrend.toml` from the mounted `config/` directory
 - if `config/mghtrend.toml` exists as a directory from an earlier bad bind mount, remove it with `rmdir config/mghtrend.toml` and recreate the file before retrying Compose
 - the container image includes `git`, and `doctor` should remain meaningful inside the container by validating writable mounted paths plus runtime prerequisites against `/app/data`, `/app/logs`, `/app/runtime`, `/app/artifacts`, and `/app/workspaces`
+- in that Docker path, `doctor` surfaces the configured mounted paths for `data`, `logs`, `runtime`, `artifacts`, and `workspaces` alongside the database, socket, PID, and prerequisite check statuses so operators can confirm the container sees the expected `/app/...` volumes
 - operators can inspect the same control plane from inside the running container with `docker compose exec app mghtrend status --config /app/config/mghtrend.toml` and `docker compose exec app mghtrend stop --config /app/config/mghtrend.toml`
 - operators can exercise the same one-shot foreground path used by `make worker-smoke` with `docker compose run --rm app run --once --config /app/config/mghtrend.toml`
 

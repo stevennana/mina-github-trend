@@ -3,19 +3,17 @@ Read the following repository documents before making changes:
 - ARCHITECTURE.md
 - docs/CLI_SURFACE.md
 - docs/product-specs/docker-operator-operations.md
-- docs/exec-plans/active/027-docker-operator-operations-first-vertical-slice.md
+- docs/exec-plans/active/028-docker-operator-operations-acceptance-and-edge-coverage.md
 
-Current task id: 027-docker-operator-operations-first-vertical-slice
-Current task title: Docker and operator operations: First Vertical Slice
+Current task id: 028-docker-operator-operations-acceptance-and-edge-coverage
+Current task title: Docker and operator operations: Acceptance And Edge Coverage
 
 Objective:
-Implement the first promotion-ready docker and operator operations slice.
+Close the remaining docker and operator operations acceptance, edge-case, and coverage gaps.
 
 Scope:
-- provide a Dockerfile and a Compose path that run the same foreground daemon entrypoint
-- mount persistent state, artifacts, workspaces, socket/runtime files, and logs outside the image
-- document operator commands for build, start, logs, status, and stop in Docker
-- keep `doctor`, `worker-smoke`, and logged runtime behavior meaningful inside and outside containers
+- close the remaining acceptance and edge-case gaps for docker and operator operations
+- make the remaining docker and operator operations acceptance criteria and edge handling explicit in implementation and docs
 
 Out of scope:
 - unrelated feature fronts
@@ -23,15 +21,15 @@ Out of scope:
 - other planned docker and operator operations slices outside this task
 
 Exit criteria:
-1. the container can start with mounted volumes and reach the same daemon CLI surface
-2. operator documentation matches the actual image and Compose contract
-3. The task's required checks pass.
+1. runtime startup proof remains part of the acceptance contract
+2. The task's required checks pass.
 
 Required checks:
 - make verify
 - make worker-smoke
 
 Evaluator notes:
+Promote only when the remaining acceptance and edge-case gaps for docker and operator operations are closed in substance.
 Promote only when the docker and operator operations behavior works end-to-end in substance.
 
 Required repository artifacts for this task:
@@ -42,8 +40,7 @@ Required commands for this task:
 - make worker-smoke
 
 Previous known gaps from the last evaluation:
-- Exit criterion 1 is not satisfied in substance: there is no successful live Docker acceptance run showing `docker compose build app`, `docker compose up -d app`, and `docker compose exec app mghtrend status/logs/stop` working with the mounted volumes.
-- The task plan progress log explicitly says live Docker validation remains blocked by Docker credential/socket restrictions, so promotion would rely on approximation rather than the task's stated acceptance bar.
+- none
 
 
 
