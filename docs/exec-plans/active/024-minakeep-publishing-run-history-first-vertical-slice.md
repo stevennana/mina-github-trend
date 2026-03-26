@@ -1,0 +1,62 @@
+# Minakeep publishing and run history: First Vertical Slice
+
+```json taskmeta
+{
+  "id": "024-minakeep-publishing-run-history-first-vertical-slice",
+  "title": "Minakeep publishing and run history: First Vertical Slice",
+  "order": 24,
+  "status": "queued",
+  "next_task_on_success": "025-minakeep-publishing-run-history-acceptance-and-edge-coverage",
+  "prompt_docs": [
+    "AGENTS.md",
+    "ARCHITECTURE.md",
+    "docs/CLI_SURFACE.md",
+    "docs/product-specs/minakeep-publishing-run-history.md"
+  ],
+  "required_commands": [
+    "make verify"
+  ],
+  "required_files": [],
+  "human_review_triggers": [
+    "The task broadens into unrelated feature work.",
+    "The deterministic checks do not actually prove the claimed behavior."
+  ]
+}
+```
+
+## Objective
+
+Implement the first promotion-ready minakeep publishing and run history slice.
+
+## Scope
+
+- build a publisher request for `POST /api/open/notes` using `title`, `markdown`, and optional `isPublished` only
+- read `API_KEY` and `SITE_URL` from the configuration layer without committing them to tracked files
+- create private Minakeep notes by default on real runs and skip remote publication on dry-runs
+- persist note id, owner URL, public URL, run metadata, repository history, and final errors
+- mark repositories as introduced only after successful publication
+
+## Out of scope
+
+- unrelated feature fronts
+- future product expansion beyond this feature
+- other planned minakeep publishing and run history slices outside this task
+
+## Exit criteria
+
+1. successful publication records the repository as introduced
+2. failed publication does not mark the repository as introduced
+3. The task's required checks pass.
+
+## Required checks
+
+- make verify
+
+## Evaluator notes
+
+Promote only when the minakeep publishing and run history behavior works end-to-end in substance.
+
+## Progress log
+
+- Start here. Append timestamped progress notes as work lands.
+- Note when existing partial implementations were found and reused instead of replaced.

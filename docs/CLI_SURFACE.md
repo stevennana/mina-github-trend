@@ -1,0 +1,73 @@
+# CLI_SURFACE.md
+
+## Goal
+Describe the operator-facing command surface of mina-github-trend so an agent can implement the CLI without guessing the workflow model.
+
+## Tech Direction
+- Python CLI application
+- Typer-based command tree
+- rich terminal output where useful
+- worker/runtime commands for unattended operation
+
+## Command Groups
+### Configuration
+- `init`: create the default directory layout, baseline TOML config, and example env guidance
+- `validate-config`: verify config syntax, paths, and required secrets for the chosen mode
+- `show-config`: print the effective config with sensitive values redacted
+
+### Service lifecycle
+- `run`: run the daemon loop in the foreground
+- `start`: launch the daemon in the background and register the Unix socket control plane
+- `stop`: request a graceful stop over the socket
+- `stop --force`: force termination when graceful stop is not enough
+- `restart`: stop then start the background daemon
+- `status`: show runtime status, PID, next run, last run, and current state
+
+### Operations
+- `trigger`: request an immediate run
+- `trigger --dry-run`: request an immediate run that writes artifacts locally and skips Minakeep publication
+- `cleanup`: remove stale workspaces and reconcile stale runtime state
+- `doctor`: verify runtime prerequisites such as writable directories, `git`, secrets, and optional endpoint reachability
+
+### Inspection
+- `current`: show the current in-progress step and selected repository, if any
+- `history`: show recent run history or repository-specific history
+- `logs`: print or follow daemon logs with filters for run id, repository, and level
+
+## Primary Flows
+### Fresh install and first start
+1. operator runs `mghtrend init`
+2. operator adds secrets through env vars and edits the TOML config if needed
+3. operator runs `mghtrend validate-config`
+4. operator starts the daemon with `mghtrend start` or `mghtrend run`
+
+### Normal unattended cycle
+1. scheduler wakes on the configured cron expression every 6 hours by default
+2. daemon fetches and parses GitHub Trending
+3. daemon selects the highest-ranked eligible repository
+4. daemon clones shallowly, gathers evidence, analyzes, generates Markdown, publishes privately by default, and records artifacts
+5. daemon cleans the workspace and returns to idle
+
+### Manual intervention and troubleshooting
+1. operator checks `mghtrend status` or `mghtrend current`
+2. operator tails `mghtrend logs --follow` when needed
+3. operator runs `mghtrend trigger --dry-run` to inspect output without remote publication
+4. operator uses `mghtrend cleanup` after forced termination or stale-state recovery
+
+## CLI Rules
+- default output is human-readable Rich output, but commands should degrade cleanly in non-TTY environments
+- structured data or machine-oriented output must stay script-safe when added later
+- warnings and diagnostics go to stderr; primary command results go to stdout
+- secret values are always redacted in CLI output and logs
+- commands that change remote behavior must expose dry-run or explicit override paths where practical
+
+## Operator Notes
+- the background daemon and CLI communicate through a Unix domain socket on host installs and inside the container
+- real runs create private Minakeep notes by default; a later override path may publish immediately
+- note artifacts are retained locally for both dry-runs and real runs to support audit and troubleshooting
+- Docker and host installs should expose the same CLI commands and config semantics
+
+## CLI Non-Goals for v1
+- no interactive TUI dashboard in v1
+- no browser-only log viewer or web admin panel
+- no requirement for shelling into SQLite directly for normal operation

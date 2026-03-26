@@ -1,0 +1,25 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      MGHTREND_CONFIG: /app/config/mghtrend.toml
+      MGHTREND_DATA_DIR: /app/data
+      MGHTREND_LOGS_DIR: /app/logs
+      MGHTREND_RUNTIME_DIR: /app/runtime
+      MGHTREND_ARTIFACTS_DIR: /app/artifacts
+      MGHTREND_WORKSPACE_ROOT: /app/workspaces
+      LLM_BASE: ${LLM_BASE:-}
+      TOKEN: ${TOKEN:-}
+      MODEL: ${MODEL:-}
+      SITE_URL: ${SITE_URL:-}
+      API_KEY: ${API_KEY:-}
+    command: ["uv", "run", "mghtrend", "run"]
+    volumes:
+      - ./config/mghtrend.toml:/app/config/mghtrend.toml:ro
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./runtime:/app/runtime
+      - ./artifacts:/app/artifacts
+      - ./workspaces:/app/workspaces

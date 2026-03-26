@@ -1,0 +1,120 @@
+from __future__ import annotations
+
+import time
+from collections.abc import Callable
+from pathlib import Path
+
+import pytest
+from typer.testing import CliRunner
+
+from mghtrend.cli.app import app
+
+runner = CliRunner()
+
+
+def _set_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, config_path: Path) -> None:
+    monkeypatch.setenv("MGHTREND_CONFIG", str(config_path))
+    monkeypatch.setenv("MGHTREND_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("MGHTREND_LOGS_DIR", str(tmp_path / "logs"))
+    monkeypatch.setenv("MGHTREND_RUNTIME_DIR", str(tmp_path / "runtime"))
+    monkeypatch.setenv("MGHTREND_ARTIFACTS_DIR", str(tmp_path / "artifacts"))
+    monkeypatch.setenv("MGHTREND_WORKSPACE_ROOT", str(tmp_path / "workspaces"))
+    monkeypatch.setenv("LLM_BASE", "https://llm.example.com/v1")
+    monkeypatch.setenv("TOKEN", "secret-token")
+    monkeypatch.setenv("MODEL", "gpt-test")
+    monkeypatch.setenv("SITE_URL", "https://notes.example.com")
+    monkeypatch.setenv("API_KEY", "secret-key")
+
+
+def _wait_until(predicate: Callable[[], bool], *, timeout: float = 5.0) -> None:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if predicate():
+            return
+        time.sleep(0.1)
+    raise AssertionError("Condition was not met before timeout.")
+
+
+@pytest.mark.e2e
+def test_cli_init_validate_and_show_config(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    config_path = tmp_path / "config" / "mghtrend.toml"
+    _set_env(monkeypatch, tmp_path, config_path)
+
+    init_result = runner.invoke(app, ["init", "--config", str(config_path)])
+    assert init_result.exit_code == 0
+    assert config_path.exists()
+
+    validate_result = runner.invoke(app, ["validate-config", "--config", str(config_path)])
+    assert validate_result.exit_code == 0
+    assert "Validation" in validate_result.stdout
+
+    show_config_result = runner.invoke(app, ["show-config", "--config", str(config_path)])
+    assert show_config_result.exit_code == 0
+    assert "***REDACTED***" in show_config_result.stdout
+
+
+@pytest.mark.e2e
+def test_background_daemon_lifecycle(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    config_path = tmp_path / "config" / "mghtrend.toml"
+    pid_file = tmp_path / "runtime" / "mghtrend.pid"
+    _set_env(monkeypatch, tmp_path, config_path)
+
+    init_result = runner.invoke(app, ["init", "--config", str(config_path)])
+    assert init_result.exit_code == 0
+
+    try:
+        start_result = runner.invoke(app, ["start", "--config", str(config_path)])
+        assert start_result.exit_code == 0
+        _wait_until(pid_file.exists)
+
+        status_result = runner.invoke(app, ["status", "--config", str(config_path)])
+        assert status_result.exit_code == 0
+        assert "Daemon status" in status_result.stdout
+        assert "idle" in status_result.stdout
+        assert "bootstrap-foundation" in status_result.stdout
+
+        current_result = runner.invoke(app, ["current", "--config", str(config_path)])
+        assert current_result.exit_code == 0
+        assert "Current activity" in current_result.stdout
+        assert "bootstrap-foundation" in current_result.stdout
+    finally:
+        stop_result = runner.invoke(app, ["stop", "--config", str(config_path)])
+        assert stop_result.exit_code == 0
+        _wait_until(lambda: not pid_file.exists())
+
+    stopped_result = runner.invoke(app, ["status", "--config", str(config_path)])
+    assert stopped_result.exit_code == 0
+    assert "stopped" in stopped_result.stdout
+
+
+@pytest.mark.e2e
+def test_restart_replaces_background_daemon_process(
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "config" / "mghtrend.toml"
+    pid_file = tmp_path / "runtime" / "mghtrend.pid"
+    _set_env(monkeypatch, tmp_path, config_path)
+
+    init_result = runner.invoke(app, ["init", "--config", str(config_path)])
+    assert init_result.exit_code == 0
+
+    try:
+        start_result = runner.invoke(app, ["start", "--config", str(config_path)])
+        assert start_result.exit_code == 0
+        _wait_until(pid_file.exists)
+        first_pid = int(pid_file.read_text(encoding="utf-8").strip())
+
+        restart_result = runner.invoke(app, ["restart", "--config", str(config_path)])
+        assert restart_result.exit_code == 0
+        _wait_until(
+            lambda: pid_file.exists()
+            and int(pid_file.read_text(encoding="utf-8").strip()) != first_pid
+        )
+
+        status_result = runner.invoke(app, ["status", "--config", str(config_path)])
+        assert status_result.exit_code == 0
+        assert "idle" in status_result.stdout
+    finally:
+        stop_result = runner.invoke(app, ["stop", "--config", str(config_path)])
+        assert stop_result.exit_code == 0

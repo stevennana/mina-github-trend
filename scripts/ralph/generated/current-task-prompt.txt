@@ -1,0 +1,61 @@
+Read the following repository documents before making changes:
+- AGENTS.md
+- ARCHITECTURE.md
+- docs/CLI_SURFACE.md
+- docs/product-specs/daemon-lifecycle-control-plane.md
+- docs/exec-plans/active/011-daemon-lifecycle-control-plane-foundation.md
+
+Current task id: 011-daemon-lifecycle-control-plane-foundation
+Current task title: Daemon lifecycle and control plane: Foundation
+
+Objective:
+Prepare the minimum foundation needed to deliver the first daemon lifecycle and control plane slice without broadening into the full feature.
+
+Scope:
+- establish the minimum implementation and repo wiring needed for the first daemon lifecycle and control plane slice
+- prepare the repo contracts, docs, and checks needed to deliver the first daemon lifecycle and control plane path safely
+
+Out of scope:
+- unrelated feature fronts
+- future product expansion beyond this feature
+- other planned daemon lifecycle and control plane slices outside this task
+
+Exit criteria:
+1. The minimum enabling work for the first daemon lifecycle and control plane slice is in place.
+2. The task's required checks pass.
+
+Required checks:
+- make verify
+- make worker-smoke
+
+Evaluator notes:
+Promote only when the minimum enabling work for daemon lifecycle and control plane is actually in place.
+Promote only when the daemon lifecycle and control plane behavior works end-to-end in substance.
+
+Required repository artifacts for this task:
+- none
+
+Required commands for this task:
+- make verify
+- make worker-smoke
+
+Previous known gaps from the last evaluation:
+- none
+
+
+
+Rules:
+- Work only on this task.
+- Do not broaden scope.
+- Keep the existing package manager.
+- Preserve repository abstractions.
+- Keep changes deterministic and minimal.
+- Update this task doc's progress log with concrete notes.
+- Keep the repository in a state where the required commands can pass.
+- If the task is not done, leave the next task untouched.
+
+
+At the end of the run, write a concise operator handoff summary into state/last-result.txt via your final response:
+- what changed
+- whether the exit criteria appear satisfied
+- what remains if the task is still incomplete

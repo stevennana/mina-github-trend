@@ -1,0 +1,37 @@
+[service]
+data_dir = "data"
+logs_dir = "logs"
+runtime_dir = "runtime"
+artifacts_dir = "artifacts"
+workspace_root = "workspaces"
+timezone = "UTC"
+database_name = "mghtrend.db"
+
+[schedule]
+cron = "0 */6 * * *"
+run_on_start = false
+overlap_policy = "skip"
+
+[github]
+trending_url = "https://github.com/trending"
+request_timeout_sec = 20
+since = "daily"
+
+[analysis]
+post_language = "en"
+max_files = 40
+max_file_bytes = 65536
+max_total_input_bytes = 1048576
+static_analysis_only = true
+
+[runtime]
+log_level = "INFO"
+heartbeat_seconds = 1.0
+stale_workspace_hours = 12
+
+[publisher]
+enabled = true
+dry_run = false
+publish_by_default = false
+timeout_sec = 30
+max_retries = 3

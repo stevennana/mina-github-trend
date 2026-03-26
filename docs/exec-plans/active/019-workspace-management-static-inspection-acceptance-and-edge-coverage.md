@@ -1,0 +1,65 @@
+# Workspace management and static repository inspection: Acceptance And Edge Coverage
+
+```json taskmeta
+{
+  "id": "019-workspace-management-static-inspection-acceptance-and-edge-coverage",
+  "title": "Workspace management and static repository inspection: Acceptance And Edge Coverage",
+  "order": 19,
+  "status": "queued",
+  "next_task_on_success": "020-editorial-generation-retained-artifacts-foundation",
+  "prompt_docs": [
+    "AGENTS.md",
+    "ARCHITECTURE.md",
+    "docs/CLI_SURFACE.md",
+    "docs/product-specs/workspace-management-static-inspection.md"
+  ],
+  "required_commands": [
+    "make verify",
+    "make worker-smoke"
+  ],
+  "required_files": [],
+  "human_review_triggers": [
+    "The task broadens into unrelated feature work.",
+    "The deterministic checks do not actually prove the claimed behavior."
+  ]
+}
+```
+
+## Objective
+
+Close the remaining workspace management and static repository inspection acceptance, edge-case, and coverage gaps.
+
+## Scope
+
+- close the remaining acceptance and edge-case gaps for workspace management and static repository inspection
+- make the remaining workspace management and static repository inspection acceptance criteria and edge handling explicit in implementation and docs
+
+## Out of scope
+
+- unrelated feature fronts
+- future product expansion beyond this feature
+- other planned workspace management and static repository inspection slices outside this task
+
+## Exit criteria
+
+1. cleanup logic stays constrained to the configured workspace root
+2. The task's required checks pass.
+
+## Required checks
+
+- make verify
+- make worker-smoke
+
+## Implementation notes
+
+- Require the relevant end-to-end scenario for workspace management and static repository inspection before promotion.
+
+## Evaluator notes
+
+Promote only when the remaining acceptance and edge-case gaps for workspace management and static repository inspection are closed in substance.
+Promote only when the workspace management and static repository inspection behavior works end-to-end in substance.
+
+## Progress log
+
+- Start here. Append timestamped progress notes as work lands.
+- Note when existing partial implementations were found and reused instead of replaced.

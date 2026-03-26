@@ -1,0 +1,8 @@
+{
+  "task_id": "011-daemon-lifecycle-control-plane-foundation",
+  "started_at": "2026-03-26T23:42:14+09:00",
+  "artifact_dir": "state/artifacts/20260326T234214-011-daemon-lifecycle-control-plane-foundation",
+  "phase": "commit",
+  "status": "running",
+  "updated_at": "2026-03-26T14:53:54.490Z"
+}

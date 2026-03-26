@@ -1,0 +1,64 @@
+# Workspace management and static repository inspection: First Vertical Slice
+
+```json taskmeta
+{
+  "id": "018-workspace-management-static-inspection-first-vertical-slice",
+  "title": "Workspace management and static repository inspection: First Vertical Slice",
+  "order": 18,
+  "status": "queued",
+  "next_task_on_success": "019-workspace-management-static-inspection-acceptance-and-edge-coverage",
+  "prompt_docs": [
+    "AGENTS.md",
+    "ARCHITECTURE.md",
+    "docs/CLI_SURFACE.md",
+    "docs/product-specs/workspace-management-static-inspection.md"
+  ],
+  "required_commands": [
+    "make verify",
+    "make worker-smoke"
+  ],
+  "required_files": [],
+  "human_review_triggers": [
+    "The task broadens into unrelated feature work.",
+    "The deterministic checks do not actually prove the claimed behavior."
+  ]
+}
+```
+
+## Objective
+
+Implement the first promotion-ready workspace management and static repository inspection slice.
+
+## Scope
+
+- create run-scoped workspace directories under the configured workspace root
+- clone repositories shallowly with depth 1 and record clone timing and outcome
+- select README, manifests, tree summary, and representative source files as evidence
+- avoid executing code, installing dependencies, or reading repo-provided secrets
+- delete workspaces on success, failure, and daemon startup repair
+
+## Out of scope
+
+- unrelated feature fronts
+- future product expansion beyond this feature
+- other planned workspace management and static repository inspection slices outside this task
+
+## Exit criteria
+
+1. a successful or failed run leaves no workspace behind
+2. inspection gathers structured evidence from the intended file classes only
+3. The task's required checks pass.
+
+## Required checks
+
+- make verify
+- make worker-smoke
+
+## Evaluator notes
+
+Promote only when the workspace management and static repository inspection behavior works end-to-end in substance.
+
+## Progress log
+
+- Start here. Append timestamped progress notes as work lands.
+- Note when existing partial implementations were found and reused instead of replaced.
