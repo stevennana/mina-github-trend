@@ -90,6 +90,21 @@ class FoundationService:
         self.store.save_snapshot(snapshot)
         return snapshot
 
+    def reconcile_stale_runtime(
+        self,
+        *,
+        daemon_running: bool,
+        last_error: str | None = None,
+    ) -> RuntimeSnapshot:
+        snapshot = self.store.load_snapshot()
+        if daemon_running:
+            return snapshot
+
+        self.cleanup_stale_runtime_files()
+        if snapshot.status == "stopped" and last_error is None:
+            return snapshot
+        return self.mark_stopped(last_error=last_error or snapshot.last_error)
+
     def validate(self) -> ValidationResult:
         errors: list[str] = []
         warnings: list[str] = []

@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import os
+import signal
+import subprocess
+import sys
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -26,6 +30,32 @@ def _set_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, config_path: Path)
     monkeypatch.setenv("API_KEY", "secret-key")
 
 
+def _runtime_env(tmp_path: Path, config_path: Path) -> dict[str, str]:
+    env = os.environ.copy()
+    env.update(
+        {
+            "MGHTREND_CONFIG": str(config_path),
+            "MGHTREND_DATA_DIR": str(tmp_path / "data"),
+            "MGHTREND_LOGS_DIR": str(tmp_path / "logs"),
+            "MGHTREND_RUNTIME_DIR": str(tmp_path / "runtime"),
+            "MGHTREND_ARTIFACTS_DIR": str(tmp_path / "artifacts"),
+            "MGHTREND_WORKSPACE_ROOT": str(tmp_path / "workspaces"),
+            "LLM_BASE": "https://llm.example.com/v1",
+            "TOKEN": "secret-token",
+            "MODEL": "gpt-test",
+            "SITE_URL": "https://notes.example.com",
+            "API_KEY": "secret-key",
+        }
+    )
+    src_root = str(Path(__file__).resolve().parents[2] / "src")
+    env["PYTHONPATH"] = (
+        f"{src_root}{os.pathsep}{env['PYTHONPATH']}"
+        if "PYTHONPATH" in env
+        else src_root
+    )
+    return env
+
+
 def _wait_until(predicate: Callable[[], bool], *, timeout: float = 5.0) -> None:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -36,7 +66,10 @@ def _wait_until(predicate: Callable[[], bool], *, timeout: float = 5.0) -> None:
 
 
 @pytest.mark.e2e
-def test_cli_init_validate_and_show_config(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_cli_init_validate_and_show_config(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     config_path = tmp_path / "config" / "mghtrend.toml"
     _set_env(monkeypatch, tmp_path, config_path)
 
@@ -54,7 +87,10 @@ def test_cli_init_validate_and_show_config(tmp_path, monkeypatch: pytest.MonkeyP
 
 
 @pytest.mark.e2e
-def test_background_daemon_lifecycle(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_background_daemon_lifecycle(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     config_path = tmp_path / "config" / "mghtrend.toml"
     pid_file = tmp_path / "runtime" / "mghtrend.pid"
     _set_env(monkeypatch, tmp_path, config_path)
@@ -89,7 +125,7 @@ def test_background_daemon_lifecycle(tmp_path, monkeypatch: pytest.MonkeyPatch) 
 
 @pytest.mark.e2e
 def test_restart_replaces_background_daemon_process(
-    tmp_path,
+    tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     config_path = tmp_path / "config" / "mghtrend.toml"
@@ -118,3 +154,82 @@ def test_restart_replaces_background_daemon_process(
     finally:
         stop_result = runner.invoke(app, ["stop", "--config", str(config_path)])
         assert stop_result.exit_code == 0
+
+
+@pytest.mark.e2e
+def test_foreground_daemon_exposes_status_current_and_stop(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "config" / "mghtrend.toml"
+    pid_file = tmp_path / "runtime" / "mghtrend.pid"
+    _set_env(monkeypatch, tmp_path, config_path)
+
+    init_result = runner.invoke(app, ["init", "--config", str(config_path)])
+    assert init_result.exit_code == 0
+
+    process = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "mghtrend",
+            "run",
+            "--config",
+            str(config_path),
+        ],
+        env=_runtime_env(tmp_path, config_path),
+        start_new_session=True,
+    )
+    try:
+        _wait_until(pid_file.exists)
+
+        status_result = runner.invoke(app, ["status", "--config", str(config_path)])
+        assert status_result.exit_code == 0
+        assert "Daemon status" in status_result.stdout
+        assert "idle" in status_result.stdout
+
+        current_result = runner.invoke(app, ["current", "--config", str(config_path)])
+        assert current_result.exit_code == 0
+        assert "Current activity" in current_result.stdout
+        assert "bootstrap-foundation" in current_result.stdout
+
+        stop_result = runner.invoke(app, ["stop", "--config", str(config_path)])
+        assert stop_result.exit_code == 0
+        assert "Daemon stopped" in stop_result.stdout
+        _wait_until(lambda: process.poll() is not None)
+    finally:
+        if process.poll() is None:
+            os.killpg(process.pid, signal.SIGTERM)
+            _wait_until(lambda: process.poll() is not None)
+
+    assert process.returncode == 0
+    assert not pid_file.exists()
+
+
+@pytest.mark.e2e
+def test_force_stop_clears_runtime_state_and_runtime_files(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "config" / "mghtrend.toml"
+    pid_file = tmp_path / "runtime" / "mghtrend.pid"
+    runtime_dir = tmp_path / "runtime"
+    _set_env(monkeypatch, tmp_path, config_path)
+
+    init_result = runner.invoke(app, ["init", "--config", str(config_path)])
+    assert init_result.exit_code == 0
+
+    start_result = runner.invoke(app, ["start", "--config", str(config_path)])
+    assert start_result.exit_code == 0
+    _wait_until(pid_file.exists)
+
+    stop_result = runner.invoke(app, ["stop", "--force", "--config", str(config_path)])
+    assert stop_result.exit_code == 0
+    assert "Force-stopped daemon PID" in stop_result.stdout
+
+    status_result = runner.invoke(app, ["status", "--config", str(config_path)])
+    assert status_result.exit_code == 0
+    assert "stopped" in status_result.stdout
+    assert "Force stop issued from CLI." in status_result.stdout
+    assert not pid_file.exists()
+    assert not any(runtime_dir.glob("*.sock"))

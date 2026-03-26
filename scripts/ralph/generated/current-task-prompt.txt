@@ -3,17 +3,20 @@ Read the following repository documents before making changes:
 - ARCHITECTURE.md
 - docs/CLI_SURFACE.md
 - docs/product-specs/daemon-lifecycle-control-plane.md
-- docs/exec-plans/active/011-daemon-lifecycle-control-plane-foundation.md
+- docs/exec-plans/active/012-daemon-lifecycle-control-plane-first-vertical-slice.md
 
-Current task id: 011-daemon-lifecycle-control-plane-foundation
-Current task title: Daemon lifecycle and control plane: Foundation
+Current task id: 012-daemon-lifecycle-control-plane-first-vertical-slice
+Current task title: Daemon lifecycle and control plane: First Vertical Slice
 
 Objective:
-Prepare the minimum foundation needed to deliver the first daemon lifecycle and control plane slice without broadening into the full feature.
+Implement the first promotion-ready daemon lifecycle and control plane slice.
 
 Scope:
-- establish the minimum implementation and repo wiring needed for the first daemon lifecycle and control plane slice
-- prepare the repo contracts, docs, and checks needed to deliver the first daemon lifecycle and control plane path safely
+- support foreground daemon mode and background daemon mode
+- expose lifecycle commands through the CLI and route background control through a Unix domain socket
+- write runtime state including PID, current step, current run id, current repository, and next scheduled run
+- support graceful shutdown and forced termination paths
+- keep status and current inspection available while the daemon is idle or actively processing
 
 Out of scope:
 - unrelated feature fronts
@@ -21,15 +24,15 @@ Out of scope:
 - other planned daemon lifecycle and control plane slices outside this task
 
 Exit criteria:
-1. The minimum enabling work for the first daemon lifecycle and control plane slice is in place.
-2. The task's required checks pass.
+1. daemon lifecycle commands work end-to-end in substance
+2. runtime state stays consistent across start, stop, and restart flows
+3. The task's required checks pass.
 
 Required checks:
 - make verify
 - make worker-smoke
 
 Evaluator notes:
-Promote only when the minimum enabling work for daemon lifecycle and control plane is actually in place.
 Promote only when the daemon lifecycle and control plane behavior works end-to-end in substance.
 
 Required repository artifacts for this task:

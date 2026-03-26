@@ -16,6 +16,7 @@ from rich.table import Table
 
 from mghtrend.application.foundation import FoundationService
 from mghtrend.config import Settings, load_settings
+from mghtrend.domain.runtime import RuntimeSnapshot
 from mghtrend.infrastructure.control_socket import send_command
 from mghtrend.worker.main import run_worker
 
@@ -95,7 +96,24 @@ def _load_snapshot_payload(
     response = _daemon_response(settings, {"command": command})
     if response and isinstance(response.get("snapshot"), dict):
         return cast(dict[str, object], response["snapshot"])
-    return service.store.load_snapshot().to_dict()
+    return _reconcile_stale_runtime_state(settings, service).to_dict()
+
+
+def _reconcile_stale_runtime_state(
+    settings: Settings,
+    service: FoundationService,
+) -> RuntimeSnapshot:
+    pid_running = _pid_running(settings)
+    runtime_files_exist = settings.pid_file.exists() or settings.socket_path.exists()
+    snapshot = service.store.load_snapshot()
+    if pid_running:
+        return snapshot
+    if runtime_files_exist or snapshot.status != "stopped":
+        return service.reconcile_stale_runtime(
+            daemon_running=False,
+            last_error="Recovered stale runtime state after the daemon process disappeared.",
+        )
+    return snapshot
 
 
 def _wait_for_daemon_ready(
@@ -227,7 +245,7 @@ def start(config: Path | None = CONFIG_OPTION) -> None:
         console.print("[yellow]Daemon is already running.[/yellow]")
         raise typer.Exit(0)
     if not _pid_running(settings):
-        service.cleanup_stale_runtime_files()
+        service.reconcile_stale_runtime(daemon_running=False)
 
     log_file = settings.service.logs_dir / f"daemon-{time.strftime('%Y%m%d-%H%M%S')}.log"
     command = [
@@ -292,9 +310,17 @@ def stop(
 
     if force and pid is not None:
         os.kill(pid, signal.SIGKILL)
-        service.cleanup_stale_runtime_files()
-        service.mark_stopped(last_error="Force stop issued from CLI.")
+        _wait_for_shutdown(settings, service)
+        service.reconcile_stale_runtime(
+            daemon_running=False,
+            last_error="Force stop issued from CLI.",
+        )
         console.print(f"[yellow]Force-stopped daemon PID {pid}.[/yellow]")
+        return
+
+    if force:
+        service.reconcile_stale_runtime(daemon_running=False)
+        console.print("[yellow]Daemon is not running.[/yellow]")
         return
 
     console.print("[yellow]Daemon is not running.[/yellow]")

@@ -1,3 +1,4 @@
 # Task History
 
 - 2026-03-26T14:41:13+00:00: bootstrap finalized 010-bootstrap-foundation -> 011-first-vertical-slice
+- 2026-03-26T14:53:55.193Z: promoted 011-daemon-lifecycle-control-plane-foundation -> 012-daemon-lifecycle-control-plane-first-vertical-slice

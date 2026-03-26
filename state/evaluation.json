@@ -1,21 +1,21 @@
 {
-  "checked_at": "2026-03-26T14:53:54.391Z",
-  "task_id": "011-daemon-lifecycle-control-plane-foundation",
+  "checked_at": "2026-03-26T15:04:08.603Z",
+  "task_id": "012-daemon-lifecycle-control-plane-first-vertical-slice",
   "status": "done",
   "promotion_eligible": true,
   "deterministic": {
-    "checked_at": "2026-03-26T14:51:27.002Z",
-    "task_id": "011-daemon-lifecycle-control-plane-foundation",
+    "checked_at": "2026-03-26T15:02:17.536Z",
+    "task_id": "012-daemon-lifecycle-control-plane-first-vertical-slice",
     "commands": [
       {
         "command": "make verify",
         "ok": true,
-        "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 15 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 1 item\n\ntests/unit/test_config.py .                                              [100%]\n\n============================== 1 passed in 0.06s ===============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 3 items\n\ntests/integration/test_foundation_service.py ...                         [100%]\n\n============================== 3 passed in 0.07s ===============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 3 items\n\ntests/e2e/test_cli_foundation.py ...                                     [100%]\n\n============================== 3 passed in 10.11s ==============================\n"
+        "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 15 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 1 item\n\ntests/unit/test_config.py .                                              [100%]\n\n============================== 1 passed in 0.05s ===============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 3 items\n\ntests/integration/test_foundation_service.py ...                         [100%]\n\n============================== 3 passed in 0.07s ===============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 5 items\n\ntests/e2e/test_cli_foundation.py .....                                   [100%]\n\n============================== 5 passed in 19.89s ==============================\n"
       },
       {
         "command": "make worker-smoke",
         "ok": true,
-        "output": "uv run python -m mghtrend.worker.main --once\n[03/26/26 23:51:26] INFO     Bootstrap smoke completed for data/mghtrend.db     \n"
+        "output": "uv run python -m mghtrend.worker.main --once\n[03/27/26 00:02:17] INFO     Bootstrap smoke completed for data/mghtrend.db     \n"
       }
     ],
     "missing_files": [],
@@ -25,14 +25,14 @@
     "decision": "done",
     "recommend_promotion": true,
     "confidence": 0.87,
-    "summary": "The daemon lifecycle/control-plane foundation is in place in substance. The repo has the minimum enabling wiring for the first slice: persisted runtime snapshots and run records, background worker bootstrap, Unix-socket command handling for status/current/stop/trigger plumbing, CLI lifecycle commands including start/stop/restart/status/current, shutdown cleanup that clears stale active fields, and E2E/integration coverage for the start/status/current/stop/restart path plus worker smoke boot. Based on the inspected implementation and the provided passing check results, this task is ready for promotion.",
+    "summary": "The repository appears promotion-ready for task 012. The daemon lifecycle slice is implemented in substance: foreground `run` and background `start` both launch the worker, background control is routed through the Unix socket for `status`/`current`/graceful `stop`, forced termination is supported, stale runtime state is reconciled, and runtime snapshots persist PID/current step/current run fields/current repo/next run metadata with stopped-state cleanup. The E2E suite covers init/validate/show-config, background lifecycle, restart, foreground lifecycle inspection, and forced stop cleanup, and the recorded `make verify` plus `make worker-smoke` checks passed.",
     "satisfied_exit_criteria": [
-      "Minimum enabling work for the first daemon lifecycle/control-plane slice exists in the implementation and repo wiring.",
-      "The daemon lifecycle/control-plane path works end-to-end in substance for the covered foundation flow: start, status, current, stop, and restart.",
-      "The task's required checks are reported passing: make verify and make worker-smoke."
+      "Daemon lifecycle commands work end-to-end in substance for foreground and background paths, including socket-backed inspection and stop flows.",
+      "Runtime state consistency across start, stop, restart, stale-state reconciliation, and forced-stop cleanup is implemented and covered by tests.",
+      "The task's required checks passed: `make verify` and `make worker-smoke`."
     ],
     "missing_requirements": [],
     "human_review_triggers": []
   },
-  "summary": "The daemon lifecycle/control-plane foundation is in place in substance. The repo has the minimum enabling wiring for the first slice: persisted runtime snapshots and run records, background worker bootstrap, Unix-socket command handling for status/current/stop/trigger plumbing, CLI lifecycle commands including start/stop/restart/status/current, shutdown cleanup that clears stale active fields, and E2E/integration coverage for the start/status/current/stop/restart path plus worker smoke boot. Based on the inspected implementation and the provided passing check results, this task is ready for promotion."
+  "summary": "The repository appears promotion-ready for task 012. The daemon lifecycle slice is implemented in substance: foreground `run` and background `start` both launch the worker, background control is routed through the Unix socket for `status`/`current`/graceful `stop`, forced termination is supported, stale runtime state is reconciled, and runtime snapshots persist PID/current step/current run fields/current repo/next run metadata with stopped-state cleanup. The E2E suite covers init/validate/show-config, background lifecycle, restart, foreground lifecycle inspection, and forced stop cleanup, and the recorded `make verify` plus `make worker-smoke` checks passed."
 }

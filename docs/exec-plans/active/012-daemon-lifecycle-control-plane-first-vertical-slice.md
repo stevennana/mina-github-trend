@@ -5,7 +5,7 @@
   "id": "012-daemon-lifecycle-control-plane-first-vertical-slice",
   "title": "Daemon lifecycle and control plane: First Vertical Slice",
   "order": 12,
-  "status": "queued",
+  "status": "active",
   "next_task_on_success": "013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage",
   "prompt_docs": [
     "AGENTS.md",
@@ -62,3 +62,6 @@ Promote only when the daemon lifecycle and control plane behavior works end-to-e
 
 - Start here. Append timestamped progress notes as work lands.
 - Note when existing partial implementations were found and reused instead of replaced.
+- 2026-03-26T14:53:55.193Z: restored as current task after 011-daemon-lifecycle-control-plane-foundation promotion.
+- 2026-03-27 00:00 KST: Reused the existing daemon/control-plane foundation in `src/mghtrend/{cli,worker,application,infrastructure}` instead of replacing it, then tightened lifecycle consistency by reconciling stale runtime state before `start` and while serving `status`/`current` after the daemon disappears.
+- 2026-03-27 00:00 KST: Added CLI E2E coverage for foreground `run` lifecycle inspection/stop and for `stop --force` clearing runtime state and runtime files so the slice is proven in both daemon modes and the forced-termination path.

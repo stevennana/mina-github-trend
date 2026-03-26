@@ -5,7 +5,7 @@
   "id": "011-daemon-lifecycle-control-plane-foundation",
   "title": "Daemon lifecycle and control plane: Foundation",
   "order": 11,
-  "status": "active",
+  "status": "completed",
   "next_task_on_success": "012-daemon-lifecycle-control-plane-first-vertical-slice",
   "prompt_docs": [
     "AGENTS.md",
@@ -21,7 +21,8 @@
   "human_review_triggers": [
     "The task broadens into unrelated feature work.",
     "The deterministic checks do not actually prove the claimed behavior."
-  ]
+  ],
+  "completed_at": "2026-03-26T14:53:55.193Z"
 }
 ```
 
@@ -61,3 +62,4 @@ Promote only when the daemon lifecycle and control plane behavior works end-to-e
 - Note when existing partial implementations were found and reused instead of replaced.
 - 2026-03-26 23:48 KST: Confirmed the repository already contained a partial daemon/control-plane foundation in `src/mghtrend/{cli,worker,application,infrastructure}` and existing integration/E2E coverage. Reused that path instead of replacing it.
 - 2026-03-26 23:48 KST: Tightened the foundation around lifecycle correctness by making `start` wait for a live daemon state (preferring the Unix-socket control plane when available and falling back to persisted runtime state when the environment blocks sockets), making `stop` wait for a fully stopped daemon, clearing stale active runtime fields on shutdown, and adding restart/stop-state coverage plus a repo-local `uv` cache default so the required `make` commands can pass deterministically in this workspace.
+- 2026-03-26T14:53:55.193Z: automatically promoted after deterministic checks and evaluator approval.

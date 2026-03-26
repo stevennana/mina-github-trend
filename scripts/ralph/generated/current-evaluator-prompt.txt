@@ -5,17 +5,20 @@ Read these documents before deciding:
 - ARCHITECTURE.md
 - docs/CLI_SURFACE.md
 - docs/product-specs/daemon-lifecycle-control-plane.md
-- docs/exec-plans/active/011-daemon-lifecycle-control-plane-foundation.md
+- docs/exec-plans/active/012-daemon-lifecycle-control-plane-first-vertical-slice.md
 
-Current task id: 011-daemon-lifecycle-control-plane-foundation
-Current task title: Daemon lifecycle and control plane: Foundation
+Current task id: 012-daemon-lifecycle-control-plane-first-vertical-slice
+Current task title: Daemon lifecycle and control plane: First Vertical Slice
 
 Objective:
-Prepare the minimum foundation needed to deliver the first daemon lifecycle and control plane slice without broadening into the full feature.
+Implement the first promotion-ready daemon lifecycle and control plane slice.
 
 Scope:
-- establish the minimum implementation and repo wiring needed for the first daemon lifecycle and control plane slice
-- prepare the repo contracts, docs, and checks needed to deliver the first daemon lifecycle and control plane path safely
+- support foreground daemon mode and background daemon mode
+- expose lifecycle commands through the CLI and route background control through a Unix domain socket
+- write runtime state including PID, current step, current run id, current repository, and next scheduled run
+- support graceful shutdown and forced termination paths
+- keep status and current inspection available while the daemon is idle or actively processing
 
 Out of scope:
 - unrelated feature fronts
@@ -23,27 +26,27 @@ Out of scope:
 - other planned daemon lifecycle and control plane slices outside this task
 
 Exit criteria:
-1. The minimum enabling work for the first daemon lifecycle and control plane slice is in place.
-2. The task's required checks pass.
+1. daemon lifecycle commands work end-to-end in substance
+2. runtime state stays consistent across start, stop, and restart flows
+3. The task's required checks pass.
 
 Evaluator notes:
-Promote only when the minimum enabling work for daemon lifecycle and control plane is actually in place.
 Promote only when the daemon lifecycle and control plane behavior works end-to-end in substance.
 
 Deterministic check summary:
 {
-  "checked_at": "2026-03-26T14:51:27.002Z",
-  "task_id": "011-daemon-lifecycle-control-plane-foundation",
+  "checked_at": "2026-03-26T15:02:17.536Z",
+  "task_id": "012-daemon-lifecycle-control-plane-first-vertical-slice",
   "commands": [
     {
       "command": "make verify",
       "ok": true,
-      "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 15 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 1 item\n\ntests/unit/test_config.py .                                              [100%]\n\n============================== 1 passed in 0.06s ===============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 3 items\n\ntests/integration/test_foundation_service.py ...                         [100%]\n\n============================== 3 passed in 0.07s ===============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 3 items\n\ntests/e2e/test_cli_foundation.py ...                                     [100%]\n\n============================== 3 passed in 10.11s ==============================\n"
+      "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 15 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 1 item\n\ntests/unit/test_config.py .                                              [100%]\n\n============================== 1 passed in 0.05s ===============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 3 items\n\ntests/integration/test_foundation_service.py ...                         [100%]\n\n============================== 3 passed in 0.07s ===============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 5 items\n\ntests/e2e/test_cli_foundation.py .....                                   [100%]\n\n============================== 5 passed in 19.89s ==============================\n"
     },
     {
       "command": "make worker-smoke",
       "ok": true,
-      "output": "uv run python -m mghtrend.worker.main --once\n[03/26/26 23:51:26] INFO     Bootstrap smoke completed for data/mghtrend.db     \n"
+      "output": "uv run python -m mghtrend.worker.main --once\n[03/27/26 00:02:17] INFO     Bootstrap smoke completed for data/mghtrend.db     \n"
     }
   ],
   "missing_files": [],
@@ -51,9 +54,9 @@ Deterministic check summary:
 }
 
 Worker handoff summary from the last run:
-Implemented the task `011-daemon-lifecycle-control-plane-foundation` slice without broadening scope. The main changes were in [app.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/cli/app.py#L35), [foundation.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/application/foundation.py#L74), and the daemon tests in [test_cli_foundation.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/e2e/test_cli_foundation.py#L56) and [test_foundation_service.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/integration/test_foundation_service.py#L93). `start` now waits for a ready daemon state, `stop` waits for full shutdown, stopped snapshots clear stale active fields, and restart behavior is covered. I also set a repo-local `uv` cache default in [Makefile](/Users/stevenna/PycharmProjects/mina-github-trend/Makefile#L3) so the required `make` commands pass deterministically here, and updated the task progress log in [011-daemon-lifecycle-control-plane-foundation.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/exec-plans/active/011-daemon-lifecycle-control-plane-foundation.md#L58).
+Implemented the remaining daemon lifecycle slice in [app.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/cli/app.py), [foundation.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/application/foundation.py), and [test_cli_foundation.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/e2e/test_cli_foundation.py). The lifecycle path now reconciles stale runtime state before `start`, `status`, and `current`, and `stop --force` clears runtime files while leaving a stopped snapshot with an explicit force-stop error. I also added E2E proof for foreground `run` plus `status`/`current`/`stop`, and for forced-stop cleanup. The task log was updated in [012-daemon-lifecycle-control-plane-first-vertical-slice.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/exec-plans/active/012-daemon-lifecycle-control-plane-first-vertical-slice.md).
 
-`make verify` passed and `make worker-smoke` passed, so the task’s exit criteria appear satisfied. I wrote the operator handoff summary to [last-result.txt](/Users/stevenna/PycharmProjects/mina-github-trend/state/last-result.txt).
+`make verify` passed and `make worker-smoke` passed, so the task’s exit criteria appear satisfied. The operator handoff summary is written in [last-result.txt](/Users/stevenna/PycharmProjects/mina-github-trend/state/last-result.txt).
 
 Your job:
 - inspect the repository and current implementation
