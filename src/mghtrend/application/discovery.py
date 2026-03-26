@@ -1,0 +1,52 @@
+from __future__ import annotations
+
+from collections.abc import Iterable
+from typing import Protocol
+
+from mghtrend.domain.discovery import RepositoryRecord, SelectionDecision, TrendingCandidate
+
+
+class SelectionStore(Protocol):
+    def upsert_repository_observation(
+        self,
+        candidate: TrendingCandidate,
+        *,
+        seen_at: str,
+    ) -> RepositoryRecord: ...
+
+    def list_introduced_repositories(self) -> set[str]: ...
+
+
+class DiscoverySelectionService:
+    def __init__(self, store: SelectionStore) -> None:
+        self.store = store
+
+    def remember_candidates(
+        self,
+        candidates: Iterable[TrendingCandidate],
+        *,
+        seen_at: str,
+    ) -> None:
+        for candidate in candidates:
+            self.store.upsert_repository_observation(candidate, seen_at=seen_at)
+
+    def select_candidate(
+        self,
+        candidates: Iterable[TrendingCandidate],
+    ) -> SelectionDecision:
+        introduced = self.store.list_introduced_repositories()
+        skipped: list[str] = []
+        for candidate in candidates:
+            if candidate.full_name in introduced:
+                skipped.append(candidate.full_name)
+                continue
+            return SelectionDecision(
+                selected=candidate,
+                skipped_full_names=tuple(skipped),
+                reason="selected",
+            )
+        return SelectionDecision(
+            selected=None,
+            skipped_full_names=tuple(skipped),
+            reason="no-eligible-candidates",
+        )

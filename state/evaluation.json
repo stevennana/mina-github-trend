@@ -1,39 +1,38 @@
 {
-  "checked_at": "2026-03-26T15:37:07.612Z",
-  "task_id": "013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage",
-  "status": "done",
-  "promotion_eligible": true,
+  "checked_at": "2026-03-26T15:48:27.060Z",
+  "task_id": "014-trending-discovery-selection-foundation",
+  "status": "not_done",
+  "promotion_eligible": false,
   "deterministic": {
-    "checked_at": "2026-03-26T15:34:58.264Z",
-    "task_id": "013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage",
+    "checked_at": "2026-03-26T15:45:04.665Z",
+    "task_id": "014-trending-discovery-selection-foundation",
     "commands": [
       {
         "command": "make verify",
         "ok": true,
-        "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 15 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 1 item\n\ntests/unit/test_config.py .                                              [100%]\n\n============================== 1 passed in 0.05s ===============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 3 items\n\ntests/integration/test_foundation_service.py ...                         [100%]\n\n============================== 3 passed in 0.07s ===============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 6 items\n\ntests/e2e/test_cli_foundation.py ......                                  [100%]\n\n============================== 6 passed in 24.54s ==============================\n"
-      },
-      {
-        "command": "make worker-smoke",
-        "ok": true,
-        "output": "uv run python -m mghtrend.worker.main --once\n[03/27/26 00:34:58] INFO     Bootstrap smoke completed for data/mghtrend.db     \n"
+        "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 17 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 4 items\n\ntests/unit/test_config.py .                                              [ 25%]\ntests/unit/test_discovery_selection.py ...                               [100%]\n\n============================== 4 passed in 0.06s ===============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 4 items\n\ntests/integration/test_foundation_service.py ....                        [100%]\n\n============================== 4 passed in 0.07s ===============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 6 items\n\ntests/e2e/test_cli_foundation.py ......                                  [100%]\n\n============================== 6 passed in 24.51s ==============================\n"
       }
     ],
     "missing_files": [],
     "pass": true
   },
   "llm": {
-    "decision": "done",
-    "recommend_promotion": true,
-    "confidence": 0.89,
-    "summary": "The task appears complete in substance. The daemon lifecycle slice now has end-to-end CLI coverage for background start/status/current/stop, restart, foreground control, force-stop, and forced-kill recovery. The implementation reconciles stale runtime state conservatively using PID plus heartbeat freshness, cleans stale runtime files, and removes stale workspaces on the next startup. The required docs were updated to make that recovery contract explicit, and the provided deterministic checks show `make verify` and `make worker-smoke` passing.",
+    "decision": "not_done",
+    "recommend_promotion": false,
+    "confidence": 0.87,
+    "summary": "The task added real foundation pieces for discovery/selection: new domain and application contracts in src/mghtrend/domain/discovery.py and src/mghtrend/application/discovery.py, repository-history persistence in src/mghtrend/infrastructure/sqlite_store.py, and matching docs/tests. The required check `make verify` passed. But I would not promote yet: the claimed behavior is not proven end-to-end in substance. The worker still explicitly rejects `trigger` because the discovery/publishing pipeline is \"queued\" (src/mghtrend/worker/main.py:104-118), and the new discovery logic is only exercised as split unit/store tests rather than through a wired SQLite-backed selection flow.",
     "satisfied_exit_criteria": [
-      "`make worker-smoke` is reported passing, and the smoke path remains consistent with the current foundation runtime.",
-      "The task's required checks are reported passing: `make verify` and `make worker-smoke`.",
-      "Daemon lifecycle and control-plane acceptance behavior is covered in substance by CLI E2E tests for lifecycle, restart, forced stop, and abrupt-kill recovery.",
-      "Stale-runtime and stale-workspace recovery behavior is explicit in implementation and docs, matching the task objective."
+      "Required check `make verify` passed according to the provided deterministic check summary.",
+      "Minimum foundation artifacts exist in substance: repository candidate/history models, a reusable selection service, and `repositories` persistence are present and documented."
     ],
-    "missing_requirements": [],
-    "human_review_triggers": []
+    "missing_requirements": [
+      "Add a substantive integration or E2E proof that uses `DiscoverySelectionService` with the SQLite-backed store, so repository observation persistence and introduced-repository suppression are validated as one end-to-end foundation flow rather than as isolated pieces.",
+      "Provide repo wiring that demonstrates discovery/selection behavior in substance; the current daemon path still returns that repository processing is intentionally not implemented yet (`src/mghtrend/worker/main.py:104-118`)."
+    ],
+    "human_review_triggers": [
+      "The deterministic checks do not actually prove the claimed behavior.",
+      "Promotion would rely on isolated unit/store tests while the operator-facing worker path still reports discovery/publishing as queued work."
+    ]
   },
-  "summary": "The task appears complete in substance. The daemon lifecycle slice now has end-to-end CLI coverage for background start/status/current/stop, restart, foreground control, force-stop, and forced-kill recovery. The implementation reconciles stale runtime state conservatively using PID plus heartbeat freshness, cleans stale runtime files, and removes stale workspaces on the next startup. The required docs were updated to make that recovery contract explicit, and the provided deterministic checks show `make verify` and `make worker-smoke` passing."
+  "summary": "The task added real foundation pieces for discovery/selection: new domain and application contracts in src/mghtrend/domain/discovery.py and src/mghtrend/application/discovery.py, repository-history persistence in src/mghtrend/infrastructure/sqlite_store.py, and matching docs/tests. The required check `make verify` passed. But I would not promote yet: the claimed behavior is not proven end-to-end in substance. The worker still explicitly rejects `trigger` because the discovery/publishing pipeline is \"queued\" (src/mghtrend/worker/main.py:104-118), and the new discovery logic is only exercised as split unit/store tests rather than through a wired SQLite-backed selection flow."
 }

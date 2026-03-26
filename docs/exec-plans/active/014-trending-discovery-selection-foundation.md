@@ -5,7 +5,7 @@
   "id": "014-trending-discovery-selection-foundation",
   "title": "Trending discovery and candidate selection: Foundation",
   "order": 14,
-  "status": "queued",
+  "status": "active",
   "next_task_on_success": "015-trending-discovery-selection-first-vertical-slice",
   "prompt_docs": [
     "AGENTS.md",
@@ -57,3 +57,7 @@ Promote only when the trending discovery and candidate selection behavior works 
 
 - Start here. Append timestamped progress notes as work lands.
 - Note when existing partial implementations were found and reused instead of replaced.
+- 2026-03-26T15:37:07.867Z: restored as current task after 013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage promotion.
+- 2026-03-27 09:22 KST: Confirmed the repository had no existing discovery/selection implementation beyond config placeholders and reused the current runtime/store foundation instead of replacing it.
+- 2026-03-27 09:22 KST: Added the minimum discovery foundation in `src/mghtrend/domain/discovery.py`, `src/mghtrend/application/discovery.py`, and `src/mghtrend/infrastructure/sqlite_store.py`: repository candidate/history contracts, a reusable selection service that suppresses already introduced repositories, and a `repositories` SQLite table with observation/introduction persistence for the next slice to build on.
+- 2026-03-27 09:22 KST: Added focused unit/integration coverage for repository observation persistence and introduced-repository suppression, and updated `docs/generated/db-schema.md` so the repository contract is documented alongside the task progress.

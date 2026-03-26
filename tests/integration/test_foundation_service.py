@@ -7,6 +7,7 @@ import pytest
 
 from mghtrend.application.foundation import FoundationService
 from mghtrend.config import load_settings
+from mghtrend.domain.discovery import TrendingCandidate
 from mghtrend.domain.runtime import RunRecord, RuntimeSnapshot, utc_now
 from mghtrend.infrastructure.sqlite_store import SqliteStore
 
@@ -125,3 +126,42 @@ def test_mark_stopped_clears_active_runtime_fields(
     assert stopped.next_run_at is None
     assert stopped.socket_path is None
     assert stopped.last_error == "force stop"
+
+
+@pytest.mark.integration
+def test_sqlite_store_persists_repository_observations_and_introduced_state(
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "config.toml"
+    config_path.write_text("", encoding="utf-8")
+    monkeypatch.setenv("LLM_BASE", "https://llm.example.com/v1")
+    monkeypatch.setenv("TOKEN", "secret-token")
+    monkeypatch.setenv("MODEL", "gpt-test")
+    monkeypatch.setenv("SITE_URL", "https://notes.example.com")
+    monkeypatch.setenv("API_KEY", "secret-key")
+
+    settings = load_settings(config_path)
+    settings.service.data_dir = tmp_path / "data"
+    store = SqliteStore(settings.database_path)
+    candidate = TrendingCandidate(
+        full_name="owner/alpha",
+        repo_url="https://github.com/owner/alpha",
+        rank=1,
+    )
+
+    stored = store.upsert_repository_observation(
+        candidate,
+        seen_at="2026-03-27T00:00:00+00:00",
+    )
+    store.mark_repository_introduced(
+        candidate.full_name,
+        introduced_at="2026-03-27T01:00:00+00:00",
+    )
+    loaded = store.get_repository(candidate.full_name)
+
+    assert stored.full_name == candidate.full_name
+    assert stored.last_seen_rank == 1
+    assert loaded is not None
+    assert loaded.introduced_at == "2026-03-27T01:00:00+00:00"
+    assert store.list_introduced_repositories() == {"owner/alpha"}

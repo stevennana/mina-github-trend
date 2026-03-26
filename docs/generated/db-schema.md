@@ -21,4 +21,13 @@ Used for the persisted daemon snapshot, including PID, current step, next run, l
 - `note_path` text nullable
 - `error_message` text nullable
 
-The full repository and publication tables are intentionally left for queued feature tasks after bootstrap.
+## `repositories`
+
+- `full_name` text primary key
+- `repo_url` text
+- `first_seen_at` text
+- `last_seen_at` text
+- `last_seen_rank` integer
+- `introduced_at` text nullable
+
+This foundation table tracks discovery/selection history early enough for ranking and duplicate suppression, while later publication slices can extend repository history with note metadata.

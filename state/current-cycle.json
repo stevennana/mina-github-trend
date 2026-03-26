@@ -1,8 +1,8 @@
 {
-  "task_id": "013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage",
-  "started_at": "2026-03-27T00:27:01+09:00",
-  "artifact_dir": "state/artifacts/20260327T002701-013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage",
+  "task_id": "014-trending-discovery-selection-foundation",
+  "started_at": "2026-03-27T00:37:38+09:00",
+  "artifact_dir": "state/artifacts/20260327T003738-014-trending-discovery-selection-foundation",
   "phase": "commit",
   "status": "running",
-  "updated_at": "2026-03-26T15:37:07.711Z"
+  "updated_at": "2026-03-26T15:48:27.160Z"
 }

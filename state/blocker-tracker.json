@@ -1,35 +1,5 @@
 {
   "version": 1,
-  "updated_at": "2026-03-26T15:21:42.520Z",
-  "tasks": {
-    "013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage": {
-      "last_signature": "worker_stall|item.completed|command_execution|bin-zsh-lc-make-worker-smoke",
-      "last_seen_at": "2026-03-26T15:21:42.520Z",
-      "signatures": {
-        "worker_stall|item.completed|command_execution|bin-zsh-lc-make-worker-smoke": {
-          "signature": "worker_stall|item.completed|command_execution|bin-zsh-lc-make-worker-smoke",
-          "kind": "worker_stall",
-          "summary": "Repeated worker stall after command_execution: /bin/zsh -lc 'make worker-smoke'",
-          "branch_slug": "worker-stall-bin-zsh-lc-make-worker-smoke-7cd898",
-          "failed_commands": [],
-          "failing_spec_paths": [],
-          "missing_files": [],
-          "evidence_artifact_paths": [
-            "state/artifacts/20260327T000439-013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage/worker-stall.json",
-            "state/artifacts/20260327T000439-013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage/worker.jsonl"
-          ],
-          "repeat_count": 1,
-          "first_seen_at": "2026-03-26T15:21:42.520Z",
-          "last_seen_at": "2026-03-26T15:21:42.520Z",
-          "branched_to_task_id": null,
-          "branched_at": null,
-          "stall_context": {
-            "event_type": "item.completed",
-            "item_type": "command_execution",
-            "command": "/bin/zsh -lc 'make worker-smoke'"
-          }
-        }
-      }
-    }
-  }
+  "updated_at": "2026-03-26T15:37:07.868Z",
+  "tasks": {}
 }

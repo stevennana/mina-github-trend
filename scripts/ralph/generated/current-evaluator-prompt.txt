@@ -4,46 +4,41 @@ Read these documents before deciding:
 - AGENTS.md
 - ARCHITECTURE.md
 - docs/CLI_SURFACE.md
-- docs/product-specs/daemon-lifecycle-control-plane.md
-- docs/exec-plans/active/013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage.md
+- docs/product-specs/trending-discovery-selection.md
+- docs/exec-plans/active/014-trending-discovery-selection-foundation.md
 
-Current task id: 013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage
-Current task title: Daemon lifecycle and control plane: Acceptance And Edge Coverage
+Current task id: 014-trending-discovery-selection-foundation
+Current task title: Trending discovery and candidate selection: Foundation
 
 Objective:
-Close the remaining daemon lifecycle and control plane acceptance, edge-case, and coverage gaps.
+Prepare the minimum foundation needed to deliver the first trending discovery and candidate selection slice without broadening into the full feature.
 
 Scope:
-- close the remaining acceptance and edge-case gaps for daemon lifecycle and control plane
-- make the remaining daemon lifecycle and control plane acceptance criteria and edge handling explicit in implementation and docs
+- establish the minimum implementation and repo wiring needed for the first trending discovery and candidate selection slice
+- prepare the repo contracts, docs, and checks needed to deliver the first trending discovery and candidate selection path safely
 
 Out of scope:
 - unrelated feature fronts
 - future product expansion beyond this feature
-- other planned daemon lifecycle and control plane slices outside this task
+- other planned trending discovery and candidate selection slices outside this task
 
 Exit criteria:
-1. `make worker-smoke` and required CLI tests prove the startup path is viable
+1. The minimum enabling work for the first trending discovery and candidate selection slice is in place.
 2. The task's required checks pass.
 
 Evaluator notes:
-Promote only when the remaining acceptance and edge-case gaps for daemon lifecycle and control plane are closed in substance.
-Promote only when the daemon lifecycle and control plane behavior works end-to-end in substance.
+Promote only when the minimum enabling work for trending discovery and candidate selection is actually in place.
+Promote only when the trending discovery and candidate selection behavior works end-to-end in substance.
 
 Deterministic check summary:
 {
-  "checked_at": "2026-03-26T15:34:58.264Z",
-  "task_id": "013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage",
+  "checked_at": "2026-03-26T15:45:04.665Z",
+  "task_id": "014-trending-discovery-selection-foundation",
   "commands": [
     {
       "command": "make verify",
       "ok": true,
-      "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 15 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 1 item\n\ntests/unit/test_config.py .                                              [100%]\n\n============================== 1 passed in 0.05s ===============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 3 items\n\ntests/integration/test_foundation_service.py ...                         [100%]\n\n============================== 3 passed in 0.07s ===============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 6 items\n\ntests/e2e/test_cli_foundation.py ......                                  [100%]\n\n============================== 6 passed in 24.54s ==============================\n"
-    },
-    {
-      "command": "make worker-smoke",
-      "ok": true,
-      "output": "uv run python -m mghtrend.worker.main --once\n[03/27/26 00:34:58] INFO     Bootstrap smoke completed for data/mghtrend.db     \n"
+      "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 17 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 4 items\n\ntests/unit/test_config.py .                                              [ 25%]\ntests/unit/test_discovery_selection.py ...                               [100%]\n\n============================== 4 passed in 0.06s ===============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 4 items\n\ntests/integration/test_foundation_service.py ....                        [100%]\n\n============================== 4 passed in 0.07s ===============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 6 items\n\ntests/e2e/test_cli_foundation.py ......                                  [100%]\n\n============================== 6 passed in 24.51s ==============================\n"
     }
   ],
   "missing_files": [],
@@ -51,11 +46,11 @@ Deterministic check summary:
 }
 
 Worker handoff summary from the last run:
-What changed: I closed the daemon lifecycle acceptance gap around abrupt termination recovery. The CLI now uses a runtime heartbeat file as the fallback liveness signal when the Unix socket is unavailable, so stale runtime recovery works even after a force-killed daemon leaves a lingering PID; that wiring is in [app.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/cli/app.py), [main.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/worker/main.py), [foundation.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/application/foundation.py), and [config.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/config.py). I added CLI E2E coverage for forced-kill recovery, stale runtime reconciliation, and stale workspace cleanup on the next startup in [test_cli_foundation.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/e2e/test_cli_foundation.py). I also made that recovery contract explicit in [daemon-lifecycle-control-plane.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/product-specs/daemon-lifecycle-control-plane.md), [CLI_SURFACE.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/CLI_SURFACE.md), and the task progress log in [013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/exec-plans/active/013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage.md).
+Implemented the task `014` foundation without broadening into the full discovery slice. The core additions are the new discovery contracts in [discovery.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/domain/discovery.py#L26) and [discovery.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/application/discovery.py#L9), plus repository-history persistence in [sqlite_store.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/infrastructure/sqlite_store.py#L44). That gives the next slice a real `repositories` table, candidate observation storage, introduced-repo suppression, and a small reusable selection service instead of pushing that logic into the worker later.
 
-Whether the exit criteria appear satisfied: yes. `UV_CACHE_DIR=.uv-cache make verify` passed, and `UV_CACHE_DIR=.uv-cache make worker-smoke` passed.
+I added proof for that foundation in [test_discovery_selection.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/unit/test_discovery_selection.py#L24) and [test_foundation_service.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/integration/test_foundation_service.py#L131), documented the schema in [db-schema.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/generated/db-schema.md#L24), and updated the progress log in [014-trending-discovery-selection-foundation.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/exec-plans/active/014-trending-discovery-selection-foundation.md#L56). I also wrote the operator handoff into [last-result.txt](/Users/stevenna/PycharmProjects/mina-github-trend/state/last-result.txt).
 
-What remains: nothing material for task `013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage`; this looks ready for promotion.
+`UV_CACHE_DIR=.uv-cache make verify` passed. The exit criteria appear satisfied for task `014`; what remains belongs to task `015`, where the real GitHub Trending fetch/parser path gets wired into this foundation.
 
 Your job:
 - inspect the repository and current implementation

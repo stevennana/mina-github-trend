@@ -4,6 +4,7 @@ import json
 import sqlite3
 from pathlib import Path
 
+from mghtrend.domain.discovery import RepositoryRecord, TrendingCandidate
 from mghtrend.domain.runtime import RunRecord, RuntimeSnapshot
 
 
@@ -38,6 +39,15 @@ class SqliteStore:
                     selected_rank INTEGER,
                     note_path TEXT,
                     error_message TEXT
+                );
+
+                CREATE TABLE IF NOT EXISTS repositories (
+                    full_name TEXT PRIMARY KEY,
+                    repo_url TEXT NOT NULL,
+                    first_seen_at TEXT NOT NULL,
+                    last_seen_at TEXT NOT NULL,
+                    last_seen_rank INTEGER NOT NULL,
+                    introduced_at TEXT
                 );
                 """
             )
@@ -140,3 +150,118 @@ class SqliteStore:
             )
             for row in rows
         ]
+
+    def upsert_repository_observation(
+        self,
+        candidate: TrendingCandidate,
+        *,
+        seen_at: str,
+    ) -> RepositoryRecord:
+        self.ensure_schema()
+        with self._connect() as connection:
+            connection.execute(
+                """
+                INSERT INTO repositories (
+                    full_name,
+                    repo_url,
+                    first_seen_at,
+                    last_seen_at,
+                    last_seen_rank,
+                    introduced_at
+                ) VALUES (?, ?, ?, ?, ?, NULL)
+                ON CONFLICT(full_name) DO UPDATE SET
+                    repo_url = excluded.repo_url,
+                    last_seen_at = excluded.last_seen_at,
+                    last_seen_rank = excluded.last_seen_rank
+                """,
+                (
+                    candidate.full_name,
+                    candidate.repo_url,
+                    seen_at,
+                    seen_at,
+                    candidate.rank,
+                ),
+            )
+            row = connection.execute(
+                """
+                SELECT
+                    full_name,
+                    repo_url,
+                    first_seen_at,
+                    last_seen_at,
+                    last_seen_rank,
+                    introduced_at
+                FROM repositories
+                WHERE full_name = ?
+                """,
+                (candidate.full_name,),
+            ).fetchone()
+        if row is None:  # pragma: no cover - defensive
+            raise LookupError(f"Repository observation was not persisted for {candidate.full_name}")
+        return RepositoryRecord(
+            full_name=str(row["full_name"]),
+            repo_url=str(row["repo_url"]),
+            first_seen_at=str(row["first_seen_at"]),
+            last_seen_at=str(row["last_seen_at"]),
+            last_seen_rank=int(row["last_seen_rank"]),
+            introduced_at=str(row["introduced_at"]) if row["introduced_at"] is not None else None,
+        )
+
+    def mark_repository_introduced(
+        self,
+        full_name: str,
+        *,
+        introduced_at: str,
+    ) -> None:
+        self.ensure_schema()
+        with self._connect() as connection:
+            cursor = connection.execute(
+                """
+                UPDATE repositories
+                SET introduced_at = ?
+                WHERE full_name = ?
+                """,
+                (introduced_at, full_name),
+            )
+        if cursor.rowcount == 0:
+            raise LookupError(f"Repository must be observed before introduction: {full_name}")
+
+    def get_repository(self, full_name: str) -> RepositoryRecord | None:
+        self.ensure_schema()
+        with self._connect() as connection:
+            row = connection.execute(
+                """
+                SELECT
+                    full_name,
+                    repo_url,
+                    first_seen_at,
+                    last_seen_at,
+                    last_seen_rank,
+                    introduced_at
+                FROM repositories
+                WHERE full_name = ?
+                """,
+                (full_name,),
+            ).fetchone()
+        if row is None:
+            return None
+        return RepositoryRecord(
+            full_name=str(row["full_name"]),
+            repo_url=str(row["repo_url"]),
+            first_seen_at=str(row["first_seen_at"]),
+            last_seen_at=str(row["last_seen_at"]),
+            last_seen_rank=int(row["last_seen_rank"]),
+            introduced_at=str(row["introduced_at"]) if row["introduced_at"] is not None else None,
+        )
+
+    def list_introduced_repositories(self) -> set[str]:
+        self.ensure_schema()
+        with self._connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT full_name
+                FROM repositories
+                WHERE introduced_at IS NOT NULL
+                """
+            ).fetchall()
+        return {str(row["full_name"]) for row in rows}

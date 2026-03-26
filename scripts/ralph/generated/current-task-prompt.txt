@@ -2,42 +2,40 @@ Read the following repository documents before making changes:
 - AGENTS.md
 - ARCHITECTURE.md
 - docs/CLI_SURFACE.md
-- docs/product-specs/daemon-lifecycle-control-plane.md
-- docs/exec-plans/active/013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage.md
+- docs/product-specs/trending-discovery-selection.md
+- docs/exec-plans/active/014-trending-discovery-selection-foundation.md
 
-Current task id: 013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage
-Current task title: Daemon lifecycle and control plane: Acceptance And Edge Coverage
+Current task id: 014-trending-discovery-selection-foundation
+Current task title: Trending discovery and candidate selection: Foundation
 
 Objective:
-Close the remaining daemon lifecycle and control plane acceptance, edge-case, and coverage gaps.
+Prepare the minimum foundation needed to deliver the first trending discovery and candidate selection slice without broadening into the full feature.
 
 Scope:
-- close the remaining acceptance and edge-case gaps for daemon lifecycle and control plane
-- make the remaining daemon lifecycle and control plane acceptance criteria and edge handling explicit in implementation and docs
+- establish the minimum implementation and repo wiring needed for the first trending discovery and candidate selection slice
+- prepare the repo contracts, docs, and checks needed to deliver the first trending discovery and candidate selection path safely
 
 Out of scope:
 - unrelated feature fronts
 - future product expansion beyond this feature
-- other planned daemon lifecycle and control plane slices outside this task
+- other planned trending discovery and candidate selection slices outside this task
 
 Exit criteria:
-1. `make worker-smoke` and required CLI tests prove the startup path is viable
+1. The minimum enabling work for the first trending discovery and candidate selection slice is in place.
 2. The task's required checks pass.
 
 Required checks:
 - make verify
-- make worker-smoke
 
 Evaluator notes:
-Promote only when the remaining acceptance and edge-case gaps for daemon lifecycle and control plane are closed in substance.
-Promote only when the daemon lifecycle and control plane behavior works end-to-end in substance.
+Promote only when the minimum enabling work for trending discovery and candidate selection is actually in place.
+Promote only when the trending discovery and candidate selection behavior works end-to-end in substance.
 
 Required repository artifacts for this task:
 - none
 
 Required commands for this task:
 - make verify
-- make worker-smoke
 
 Previous known gaps from the last evaluation:
 - none
