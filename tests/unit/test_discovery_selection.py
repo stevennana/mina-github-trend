@@ -3,7 +3,11 @@ from __future__ import annotations
 from pathlib import Path
 
 from mghtrend.application.discovery import DiscoverySelectionService
-from mghtrend.domain.discovery import RepositoryRecord, TrendingCandidate
+from mghtrend.domain.discovery import (
+    RepositoryRecord,
+    TrendingCandidate,
+    calculate_retry_after,
+)
 from mghtrend.infrastructure.github_trending import parse_trending_repositories
 
 
@@ -129,6 +133,10 @@ def test_select_candidate_skips_retry_suppressed_repositories() -> None:
     assert decision.reason == "selected"
     assert decision.selected == candidates[1]
     assert decision.skipped_full_names == ("owner/alpha",)
+
+
+def test_calculate_retry_after_defaults_to_24_hours() -> None:
+    assert calculate_retry_after("2026-03-27T00:00:00+00:00") == "2026-03-28T00:00:00+00:00"
 
 
 def test_parse_trending_repositories_from_standard_fixture() -> None:

@@ -5,7 +5,7 @@
   "id": "016-trending-discovery-selection-acceptance-and-edge-coverage",
   "title": "Trending discovery and candidate selection: Acceptance And Edge Coverage",
   "order": 16,
-  "status": "queued",
+  "status": "active",
   "next_task_on_success": "017-workspace-management-static-inspection-foundation",
   "prompt_docs": [
     "AGENTS.md",
@@ -61,3 +61,6 @@ Promote only when the trending discovery and candidate selection behavior works 
 
 - Start here. Append timestamped progress notes as work lands.
 - Note when existing partial implementations were found and reused instead of replaced.
+- 2026-03-26T16:36:25.502Z: restored as current task after 015-trending-discovery-selection-first-vertical-slice promotion.
+- 2026-03-27 01:38 KST: Reused the existing discovery selection service, worker trigger path, and SQLite repository store instead of replacing them; the remaining gap was acceptance proof and explicit cooldown semantics, not a new discovery stack.
+- 2026-03-27 01:38 KST: Made the retry cooldown boundary explicit in implementation and specs by deriving `retry_after` from `failed_at + 24 hours`, then added worker-level and CLI E2E coverage proving a suppressed repository is skipped before the boundary and becomes eligible again exactly at the retry timestamp.

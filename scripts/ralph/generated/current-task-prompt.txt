@@ -3,20 +3,17 @@ Read the following repository documents before making changes:
 - ARCHITECTURE.md
 - docs/CLI_SURFACE.md
 - docs/product-specs/trending-discovery-selection.md
-- docs/exec-plans/active/015-trending-discovery-selection-first-vertical-slice.md
+- docs/exec-plans/active/016-trending-discovery-selection-acceptance-and-edge-coverage.md
 
-Current task id: 015-trending-discovery-selection-first-vertical-slice
-Current task title: Trending discovery and candidate selection: First Vertical Slice
+Current task id: 016-trending-discovery-selection-acceptance-and-edge-coverage
+Current task title: Trending discovery and candidate selection: Acceptance And Edge Coverage
 
 Objective:
-Implement the first promotion-ready trending discovery and candidate selection slice.
+Close the remaining trending discovery and candidate selection acceptance, edge-case, and coverage gaps.
 
 Scope:
-- fetch the GitHub Trending repositories page and capture raw fetch metadata
-- parse repository full names and URLs while preserving page order as rank
-- fail gracefully and log enough metadata when parsing breaks
-- compare candidates against persistent publication history and retry cooldown state
-- select exactly one highest-ranked eligible repository or record a no-candidate result
+- close the remaining acceptance and edge-case gaps for trending discovery and candidate selection
+- make the remaining trending discovery and candidate selection acceptance criteria and edge handling explicit in implementation and docs
 
 Out of scope:
 - unrelated feature fronts
@@ -24,14 +21,14 @@ Out of scope:
 - other planned trending discovery and candidate selection slices outside this task
 
 Exit criteria:
-1. parser behavior is fixture-driven and resilient to expected markup variations
-2. published repositories are never selected again
-3. The task's required checks pass.
+1. failed repositories stay suppressed for the configured 24-hour cooldown before retry
+2. The task's required checks pass.
 
 Required checks:
 - make verify
 
 Evaluator notes:
+Promote only when the remaining acceptance and edge-case gaps for trending discovery and candidate selection are closed in substance.
 Promote only when the trending discovery and candidate selection behavior works end-to-end in substance.
 
 Required repository artifacts for this task:

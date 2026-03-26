@@ -4,7 +4,12 @@ import json
 import sqlite3
 from pathlib import Path
 
-from mghtrend.domain.discovery import RepositoryRecord, TrendingCandidate
+from mghtrend.domain.discovery import (
+    DEFAULT_RETRY_COOLDOWN_HOURS,
+    RepositoryRecord,
+    TrendingCandidate,
+    calculate_retry_after,
+)
 from mghtrend.domain.runtime import RunRecord, RuntimeSnapshot
 
 
@@ -281,9 +286,11 @@ class SqliteStore:
         self,
         full_name: str,
         *,
-        retry_after: str,
-    ) -> None:
+        failed_at: str,
+        cooldown_hours: int = DEFAULT_RETRY_COOLDOWN_HOURS,
+    ) -> str:
         self.ensure_schema()
+        retry_after = calculate_retry_after(failed_at, cooldown_hours=cooldown_hours)
         with self._connect() as connection:
             cursor = connection.execute(
                 """
@@ -295,6 +302,7 @@ class SqliteStore:
             )
         if cursor.rowcount == 0:
             raise LookupError(f"Repository must be observed before retry cooldown: {full_name}")
+        return retry_after
 
     def list_retry_suppressed_repositories(self, *, as_of: str) -> set[str]:
         self.ensure_schema()

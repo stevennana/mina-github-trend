@@ -275,9 +275,9 @@ def test_discovery_selection_service_skips_repositories_in_retry_cooldown(
     ]
 
     service.remember_candidates(candidates, seen_at="2026-03-27T00:00:00+00:00")
-    store.mark_repository_retry_cooldown(
+    retry_after = store.mark_repository_retry_cooldown(
         "owner/alpha",
-        retry_after="2026-03-28T00:00:00+00:00",
+        failed_at="2026-03-27T00:00:00+00:00",
     )
 
     during_cooldown = service.select_candidate(
@@ -294,6 +294,7 @@ def test_discovery_selection_service_skips_repositories_in_retry_cooldown(
     assert during_cooldown.skipped_full_names == ("owner/alpha",)
     assert after_cooldown.selected == candidates[0]
     assert alpha is not None
+    assert retry_after == "2026-03-28T00:00:00+00:00"
     assert alpha.retry_after == "2026-03-28T00:00:00+00:00"
     assert store.list_retry_suppressed_repositories(
         as_of="2026-03-27T12:00:00+00:00"
@@ -373,6 +374,106 @@ def test_worker_trigger_records_selection_run_and_snapshot_from_live_trending_fe
     assert snapshot.current_step == "discovery-selection"
     assert snapshot.last_run_status == "selected"
     assert snapshot.message == "Trending discovery selected owner-one/project-alpha at rank 1."
+
+
+@pytest.mark.integration
+def test_worker_trigger_respects_retry_cooldown_until_exact_boundary(
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "config.toml"
+    config_path.write_text("", encoding="utf-8")
+    monkeypatch.setenv("LLM_BASE", "https://llm.example.com/v1")
+    monkeypatch.setenv("TOKEN", "secret-token")
+    monkeypatch.setenv("MODEL", "gpt-test")
+    monkeypatch.setenv("SITE_URL", "https://notes.example.com")
+    monkeypatch.setenv("API_KEY", "secret-key")
+
+    settings = load_settings(config_path)
+    settings.service.data_dir = tmp_path / "data"
+    store = SqliteStore(settings.database_path)
+    discovery_service = DiscoverySelectionService(store)
+    snapshot = RuntimeSnapshot(
+        status="idle",
+        current_step="discovery-selection",
+        message="ready",
+    )
+    store.save_snapshot(snapshot)
+
+    candidates = [
+        {
+            "full_name": "owner/alpha",
+            "repo_url": "https://github.com/owner/alpha",
+            "rank": 1,
+        },
+        {
+            "full_name": "owner/bravo",
+            "repo_url": "https://github.com/owner/bravo",
+            "rank": 2,
+        },
+    ]
+    store.upsert_repository_observation(
+        TrendingCandidate.from_dict(candidates[0]),
+        seen_at="2026-03-27T00:00:00+00:00",
+    )
+    store.mark_repository_retry_cooldown(
+        "owner/alpha",
+        failed_at="2026-03-27T00:00:00+00:00",
+    )
+
+    def update_snapshot(**changes: object) -> RuntimeSnapshot:
+        nonlocal snapshot
+        payload = snapshot.to_dict()
+        payload.update(changes)
+        snapshot = RuntimeSnapshot.from_dict(payload)
+        store.save_snapshot(snapshot)
+        return snapshot
+
+    timestamps = iter(
+        [
+            "2026-03-27T23:59:59+00:00",
+            "2026-03-27T23:59:59+00:00",
+            "2026-03-28T00:00:00+00:00",
+            "2026-03-28T00:00:00+00:00",
+        ]
+    )
+    monkeypatch.setattr("mghtrend.worker.main.utc_now", lambda: next(timestamps))
+
+    during_cooldown = _run_discovery_selection(
+        {
+            "command": "trigger",
+            "dry_run": True,
+            "candidates": candidates,
+        },
+        settings=settings,
+        store=store,
+        discovery_service=discovery_service,
+        update_snapshot=update_snapshot,
+    )
+    at_boundary = _run_discovery_selection(
+        {
+            "command": "trigger",
+            "dry_run": True,
+            "candidates": candidates,
+        },
+        settings=settings,
+        store=store,
+        discovery_service=discovery_service,
+        update_snapshot=update_snapshot,
+    )
+
+    assert during_cooldown["ok"] is True
+    assert during_cooldown["decision"] == {
+        "reason": "selected",
+        "selected": candidates[1],
+        "skipped_full_names": ["owner/alpha"],
+    }
+    assert at_boundary["ok"] is True
+    assert at_boundary["decision"] == {
+        "reason": "selected",
+        "selected": candidates[0],
+        "skipped_full_names": [],
+    }
 
 
 @pytest.mark.integration

@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from datetime import datetime, timedelta
 from typing import Any
+
+DEFAULT_RETRY_COOLDOWN_HOURS = 24
 
 
 def _required_str(payload: dict[str, Any], key: str) -> str:
@@ -95,3 +98,13 @@ class TrendingPage:
 
 class TrendingParseError(ValueError):
     """Raised when the GitHub Trending page does not contain parseable repository rows."""
+
+
+def calculate_retry_after(
+    failed_at: str,
+    *,
+    cooldown_hours: int = DEFAULT_RETRY_COOLDOWN_HOURS,
+) -> str:
+    if cooldown_hours < 0:
+        raise ValueError("cooldown_hours must be non-negative")
+    return (datetime.fromisoformat(failed_at) + timedelta(hours=cooldown_hours)).isoformat()

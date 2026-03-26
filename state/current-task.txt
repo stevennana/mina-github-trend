@@ -1,1 +1,1 @@
-015-trending-discovery-selection-first-vertical-slice
+016-trending-discovery-selection-acceptance-and-edge-coverage

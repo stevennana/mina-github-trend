@@ -1,16 +1,16 @@
 {
-  "checked_at": "2026-03-26T16:36:25.233Z",
-  "task_id": "015-trending-discovery-selection-first-vertical-slice",
+  "checked_at": "2026-03-26T16:48:44.790Z",
+  "task_id": "016-trending-discovery-selection-acceptance-and-edge-coverage",
   "status": "done",
   "promotion_eligible": true,
   "deterministic": {
-    "checked_at": "2026-03-26T16:33:25.445Z",
-    "task_id": "015-trending-discovery-selection-first-vertical-slice",
+    "checked_at": "2026-03-26T16:46:04.667Z",
+    "task_id": "016-trending-discovery-selection-acceptance-and-edge-coverage",
     "commands": [
       {
         "command": "make verify",
         "ok": true,
-        "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 18 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 7 items\n\ntests/unit/test_config.py .                                              [ 14%]\ntests/unit/test_discovery_selection.py ......                            [100%]\n\n============================== 7 passed in 0.07s ===============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 8 items\n\ntests/integration/test_foundation_service.py ........                    [100%]\n\n============================== 8 passed in 0.12s ===============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 8 items\n\ntests/e2e/test_cli_foundation.py ........                                [100%]\n\n============================== 8 passed in 33.41s ==============================\n"
+        "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 18 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 8 items\n\ntests/unit/test_config.py .                                              [ 12%]\ntests/unit/test_discovery_selection.py .......                           [100%]\n\n============================== 8 passed in 0.06s ===============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 9 items\n\ntests/integration/test_foundation_service.py .........                   [100%]\n\n============================== 9 passed in 0.12s ===============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 9 items\n\ntests/e2e/test_cli_foundation.py .........                               [100%]\n\n============================== 9 passed in 36.69s ==============================\n"
       }
     ],
     "missing_files": [],
@@ -19,15 +19,15 @@
   "llm": {
     "decision": "done",
     "recommend_promotion": true,
-    "confidence": 0.86,
-    "summary": "The current 015 slice is promotion-ready. The repository now fetches GitHub Trending, captures fetch metadata, parses ranked candidates from fixture-covered markup variants, fails cleanly with logged fetch context on parse failure, persists repository observations, suppresses introduced repositories and retry-cooled repositories during selection, and records selected or no-candidate runs. The provided `make verify` result is consistent with the inspected implementation and test coverage. Remaining edge hardening is explicitly deferred to task 016, but the current task’s stated exit criteria are satisfied in substance.",
+    "confidence": 0.88,
+    "summary": "The task is complete in substance. The implementation now makes retry cooldown explicit as `failed_at + 24 hours`, selection suppresses repositories while `retry_after > seen_at` and re-allows them exactly at the boundary, the product spec and active exec plan document that behavior, and the recorded `make verify` run passed with unit, integration, and E2E coverage that exercises the cooldown behavior through the worker and daemon-backed CLI paths.",
     "satisfied_exit_criteria": [
-      "Parser behavior is fixture-driven and resilient to the expected markup variations covered by the new fixtures and unit tests.",
-      "Published/introduced repositories are not selected again; persistent suppression is implemented in SQLite-backed selection flow and covered by integration tests.",
-      "The task’s required check, `make verify`, passed in the deterministic check summary."
+      "Failed repositories stay suppressed for a 24-hour cooldown via persisted `retry_after`, and they become eligible again exactly at the retry boundary.",
+      "The required check `make verify` is recorded as passing.",
+      "The remaining acceptance and edge-case behavior for discovery/selection is made explicit in both implementation and docs."
     ],
     "missing_requirements": [],
     "human_review_triggers": []
   },
-  "summary": "The current 015 slice is promotion-ready. The repository now fetches GitHub Trending, captures fetch metadata, parses ranked candidates from fixture-covered markup variants, fails cleanly with logged fetch context on parse failure, persists repository observations, suppresses introduced repositories and retry-cooled repositories during selection, and records selected or no-candidate runs. The provided `make verify` result is consistent with the inspected implementation and test coverage. Remaining edge hardening is explicitly deferred to task 016, but the current task’s stated exit criteria are satisfied in substance."
+  "summary": "The task is complete in substance. The implementation now makes retry cooldown explicit as `failed_at + 24 hours`, selection suppresses repositories while `retry_after > seen_at` and re-allows them exactly at the boundary, the product spec and active exec plan document that behavior, and the recorded `make verify` run passed with unit, integration, and E2E coverage that exercises the cooldown behavior through the worker and daemon-backed CLI paths."
 }
