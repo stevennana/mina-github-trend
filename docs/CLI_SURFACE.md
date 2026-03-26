@@ -52,7 +52,9 @@ Describe the operator-facing command surface of mina-github-trend so an agent ca
 1. operator checks `mghtrend status` or `mghtrend current`
 2. operator tails `mghtrend logs --follow` when needed
 3. operator runs `mghtrend trigger --dry-run` to inspect output without remote publication
-4. operator uses `mghtrend cleanup` after forced termination or stale-state recovery
+4. after a forced kill or crash, `status` and `current` reconcile stale runtime state instead of showing a phantom running daemon
+5. the next `mghtrend start` repairs stale runtime files and removes stale workspaces before resuming service
+6. operator uses `mghtrend cleanup` for manual hygiene when needed, even though startup repair handles the normal stale-runtime path
 
 ## CLI Rules
 - default output is human-readable Rich output, but commands should degrade cleanly in non-TTY environments
@@ -63,6 +65,7 @@ Describe the operator-facing command surface of mina-github-trend so an agent ca
 
 ## Operator Notes
 - the background daemon and CLI communicate through a Unix domain socket on host installs and inside the container
+- if the daemon disappears without a graceful shutdown, operator inspection commands surface recovered stale state and the next startup performs runtime/workspace repair automatically
 - real runs create private Minakeep notes by default; a later override path may publish immediately
 - note artifacts are retained locally for both dry-runs and real runs to support audit and troubleshooting
 - Docker and host installs should expose the same CLI commands and config semantics

@@ -198,7 +198,11 @@ class FoundationService:
 
     def cleanup_stale_runtime_files(self) -> list[Path]:
         removed: list[Path] = []
-        for path in (self.settings.socket_path, self.settings.pid_file):
+        for path in (
+            self.settings.socket_path,
+            self.settings.pid_file,
+            self.settings.heartbeat_file,
+        ):
             if path.exists():
                 path.unlink()
                 removed.append(path)

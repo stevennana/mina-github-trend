@@ -3,20 +3,17 @@ Read the following repository documents before making changes:
 - ARCHITECTURE.md
 - docs/CLI_SURFACE.md
 - docs/product-specs/daemon-lifecycle-control-plane.md
-- docs/exec-plans/active/012-daemon-lifecycle-control-plane-first-vertical-slice.md
+- docs/exec-plans/active/013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage.md
 
-Current task id: 012-daemon-lifecycle-control-plane-first-vertical-slice
-Current task title: Daemon lifecycle and control plane: First Vertical Slice
+Current task id: 013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage
+Current task title: Daemon lifecycle and control plane: Acceptance And Edge Coverage
 
 Objective:
-Implement the first promotion-ready daemon lifecycle and control plane slice.
+Close the remaining daemon lifecycle and control plane acceptance, edge-case, and coverage gaps.
 
 Scope:
-- support foreground daemon mode and background daemon mode
-- expose lifecycle commands through the CLI and route background control through a Unix domain socket
-- write runtime state including PID, current step, current run id, current repository, and next scheduled run
-- support graceful shutdown and forced termination paths
-- keep status and current inspection available while the daemon is idle or actively processing
+- close the remaining acceptance and edge-case gaps for daemon lifecycle and control plane
+- make the remaining daemon lifecycle and control plane acceptance criteria and edge handling explicit in implementation and docs
 
 Out of scope:
 - unrelated feature fronts
@@ -24,15 +21,15 @@ Out of scope:
 - other planned daemon lifecycle and control plane slices outside this task
 
 Exit criteria:
-1. daemon lifecycle commands work end-to-end in substance
-2. runtime state stays consistent across start, stop, and restart flows
-3. The task's required checks pass.
+1. `make worker-smoke` and required CLI tests prove the startup path is viable
+2. The task's required checks pass.
 
 Required checks:
 - make verify
 - make worker-smoke
 
 Evaluator notes:
+Promote only when the remaining acceptance and edge-case gaps for daemon lifecycle and control plane are closed in substance.
 Promote only when the daemon lifecycle and control plane behavior works end-to-end in substance.
 
 Required repository artifacts for this task:

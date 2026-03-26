@@ -125,6 +125,10 @@ class Settings(BaseModel):
     def pid_file(self) -> Path:
         return self.service.runtime_dir / "mghtrend.pid"
 
+    @property
+    def heartbeat_file(self) -> Path:
+        return self.service.runtime_dir / "mghtrend.heartbeat"
+
     def redacted_dict(self) -> dict[str, Any]:
         payload = self.model_dump(mode="json")
         payload["publisher"]["api_key"] = "***REDACTED***" if self.publisher.api_key else None

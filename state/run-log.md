@@ -23,3 +23,27 @@
 - worker-summary: Implemented the remaining daemon lifecycle slice in [app.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/cli/app.py), [foundation.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/application/foundation.py), and [test_cli_foundation.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/e2e/test_cli_foundation.py). The lifecycle path now reconciles stale runtime state before `start`, `status`, and `current`, and `stop --force` clears runtime files while leaving a stopped snapshot with an explicit force-stop error. I also added E2E proof for foreground `run` plus `status`/`current`/`stop`, and for forced-stop cleanup. The task log was updated in [012-daemon-lifecycle-control-plane-first-vertical-slice.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/exec-plans/active/012-daemon-lifecycle-control-plane-first-vertical-slice.md).
 - evaluator: started
 - evaluator: status=done promotion=true The repository appears promotion-ready for task 012. The daemon lifecycle slice is implemented in substance: foreground `run` and background `start` both launch the worker, background control is routed through the Unix socket for `status`/`current`/graceful `stop`, forced termination is supported, stale runtime state is reconciled, and runtime snapshots persist PID/current step/current run fields/current repo/next run metadata with stopped-state cleanup. The E2E suite covers init/validate/show-config, background lifecycle, restart, foreground lifecycle inspection, and forced stop cleanup, and the recorded `make verify` plus `make worker-smoke` checks passed. -> state/artifacts/20260326T235425-012-daemon-lifecycle-control-plane-first-vertical-slice/evaluator.log
+- commit: commit: created
+- promote: Promoted 012-daemon-lifecycle-control-plane-first-vertical-slice -> 013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage
+- backlog: rendered current=013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage
+- health: oo
+- cycle: finished
+
+### cycle 2026-03-27T00:04:39+09:00 task=013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage
+- artifacts: state/artifacts/20260327T000439-013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage
+- prompt: rendered -> scripts/ralph/generated/current-task-prompt.txt
+- worker: started
+- worker: stalled (no worker.jsonl progress for 900s) -> state/artifacts/20260327T000439-013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage/worker-stall.json
+- blocker: signature=worker_stall|item.completed|command_execution|bin-zsh-lc-make-worker-smoke repeat=1 kind=stall Repeated worker stall after command_execution: /bin/zsh -lc 'make worker-smoke'
+- health: oo!
+Worker stalled. Stopping loop for triage.
+## loop start 2026-03-27T00:27:01+09:00
+
+### cycle 2026-03-27T00:27:01+09:00 task=013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage
+- artifacts: state/artifacts/20260327T002701-013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage
+- prompt: rendered -> scripts/ralph/generated/current-task-prompt.txt
+- worker: started
+- worker: completed -> state/artifacts/20260327T002701-013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage/worker.jsonl
+- worker-summary: What changed: I closed the daemon lifecycle acceptance gap around abrupt termination recovery. The CLI now uses a runtime heartbeat file as the fallback liveness signal when the Unix socket is unavailable, so stale runtime recovery works even after a force-killed daemon leaves a lingering PID; that wiring is in [app.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/cli/app.py), [main.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/worker/main.py), [foundation.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/application/foundation.py), and [config.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/config.py). I added CLI E2E coverage for forced-kill recovery, stale runtime reconciliation, and stale workspace cleanup on the next startup in [test_cli_foundation.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/e2e/test_cli_foundation.py). I also made that recovery contract explicit in [daemon-lifecycle-control-plane.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/product-specs/daemon-lifecycle-control-plane.md), [CLI_SURFACE.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/CLI_SURFACE.md), and the task progress log in [013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/exec-plans/active/013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage.md).
+- evaluator: started
+- evaluator: status=done promotion=true The task appears complete in substance. The daemon lifecycle slice now has end-to-end CLI coverage for background start/status/current/stop, restart, foreground control, force-stop, and forced-kill recovery. The implementation reconciles stale runtime state conservatively using PID plus heartbeat freshness, cleans stale runtime files, and removes stale workspaces on the next startup. The required docs were updated to make that recovery contract explicit, and the provided deterministic checks show `make verify` and `make worker-smoke` passing. -> state/artifacts/20260327T002701-013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage/evaluator.log

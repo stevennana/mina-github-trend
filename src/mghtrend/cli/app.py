@@ -75,7 +75,17 @@ def _pid_running(settings: Settings) -> bool:
         os.kill(pid, 0)
     except OSError:
         return False
+    if not _heartbeat_fresh(settings):
+        return False
     return True
+
+
+def _heartbeat_fresh(settings: Settings) -> bool:
+    if not settings.heartbeat_file.exists():
+        return False
+    max_age = max(settings.runtime.heartbeat_seconds * 3, 2.0)
+    age_seconds = time.time() - settings.heartbeat_file.stat().st_mtime
+    return age_seconds <= max_age
 
 
 def _read_pid(settings: Settings) -> int | None:

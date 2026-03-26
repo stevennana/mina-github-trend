@@ -51,6 +51,10 @@ def run_worker(
     return _serve_daemon(settings, service)
 
 
+def _write_heartbeat(settings: Settings) -> None:
+    settings.heartbeat_file.write_text(f"{time.time():.6f}\n", encoding="utf-8")
+
+
 def _serve_daemon(settings: Settings, service: FoundationService) -> int:
     store = SqliteStore(settings.database_path)
     stop_event = Event()
@@ -66,6 +70,7 @@ def _serve_daemon(settings: Settings, service: FoundationService) -> int:
     )
     store.save_snapshot(snapshot)
     settings.pid_file.write_text(f"{os.getpid()}\n", encoding="utf-8")
+    _write_heartbeat(settings)
 
     def update_snapshot(**changes: object) -> RuntimeSnapshot:
         nonlocal snapshot
@@ -133,14 +138,14 @@ def _serve_daemon(settings: Settings, service: FoundationService) -> int:
         while not stop_event.is_set():
             if control_context is not None:
                 control_context.serve_once()
+            _write_heartbeat(settings)
             time.sleep(settings.runtime.heartbeat_seconds)
     finally:
         if control_context is not None:
             control_context.__exit__(None, None, None)
 
     service.mark_stopped()
-    if settings.pid_file.exists():
-        settings.pid_file.unlink()
+    service.cleanup_stale_runtime_files()
     logging.info("Daemon stopped.")
     return 0
 

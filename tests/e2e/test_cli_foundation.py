@@ -6,6 +6,7 @@ import subprocess
 import sys
 import time
 from collections.abc import Callable
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -63,6 +64,13 @@ def _wait_until(predicate: Callable[[], bool], *, timeout: float = 5.0) -> None:
             return
         time.sleep(0.1)
     raise AssertionError("Condition was not met before timeout.")
+
+
+def _heartbeat_fresh(heartbeat_file: Path, *, max_age_seconds: float = 3.0) -> bool:
+    if not heartbeat_file.exists():
+        return False
+    age_seconds = time.time() - heartbeat_file.stat().st_mtime
+    return age_seconds <= max_age_seconds
 
 
 @pytest.mark.e2e
@@ -233,3 +241,60 @@ def test_force_stop_clears_runtime_state_and_runtime_files(
     assert "Force stop issued from CLI." in status_result.stdout
     assert not pid_file.exists()
     assert not any(runtime_dir.glob("*.sock"))
+
+
+@pytest.mark.e2e
+def test_forced_kill_recovery_reconciles_runtime_and_cleans_stale_workspace_on_restart(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "config" / "mghtrend.toml"
+    heartbeat_file = tmp_path / "runtime" / "mghtrend.heartbeat"
+    pid_file = tmp_path / "runtime" / "mghtrend.pid"
+    runtime_dir = tmp_path / "runtime"
+    workspace_root = tmp_path / "workspaces"
+    _set_env(monkeypatch, tmp_path, config_path)
+
+    init_result = runner.invoke(app, ["init", "--config", str(config_path)])
+    assert init_result.exit_code == 0
+
+    start_result = runner.invoke(app, ["start", "--config", str(config_path)])
+    assert start_result.exit_code == 0
+    _wait_until(pid_file.exists)
+    first_pid = int(pid_file.read_text(encoding="utf-8").strip())
+
+    stale_workspace = workspace_root / "stale-run"
+    stale_workspace.mkdir(parents=True)
+    old_timestamp = (datetime.now() - timedelta(hours=13)).timestamp()
+    os.utime(stale_workspace, (old_timestamp, old_timestamp))
+
+    os.kill(first_pid, signal.SIGKILL)
+    _wait_until(lambda: not _heartbeat_fresh(heartbeat_file))
+
+    status_result = runner.invoke(app, ["status", "--config", str(config_path)])
+    assert status_result.exit_code == 0
+    assert "stopped" in status_result.stdout
+    assert "Recovered stale runtime state" in status_result.stdout
+    assert not pid_file.exists()
+    assert not any(runtime_dir.glob("*.sock"))
+
+    current_result = runner.invoke(app, ["current", "--config", str(config_path)])
+    assert current_result.exit_code == 0
+    assert "Current activity" in current_result.stdout
+    assert "stopped" in current_result.stdout
+
+    restart_result = runner.invoke(app, ["start", "--config", str(config_path)])
+    assert restart_result.exit_code == 0
+    _wait_until(
+        lambda: pid_file.exists()
+        and int(pid_file.read_text(encoding="utf-8").strip()) != first_pid
+    )
+    _wait_until(lambda: not stale_workspace.exists())
+
+    try:
+        recovered_status = runner.invoke(app, ["status", "--config", str(config_path)])
+        assert recovered_status.exit_code == 0
+        assert "idle" in recovered_status.stdout
+    finally:
+        stop_result = runner.invoke(app, ["stop", "--config", str(config_path)])
+        assert stop_result.exit_code == 0

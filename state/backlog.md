@@ -2,8 +2,8 @@
 
 - [x] 010-bootstrap-foundation — Bootstrap foundation
 - [x] 011-daemon-lifecycle-control-plane-foundation — Daemon lifecycle and control plane: Foundation
-- [ ] 012-daemon-lifecycle-control-plane-first-vertical-slice — Daemon lifecycle and control plane: First Vertical Slice ← current
-- [ ] 013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage — Daemon lifecycle and control plane: Acceptance And Edge Coverage
+- [x] 012-daemon-lifecycle-control-plane-first-vertical-slice — Daemon lifecycle and control plane: First Vertical Slice
+- [ ] 013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage — Daemon lifecycle and control plane: Acceptance And Edge Coverage ← current
 - [ ] 014-trending-discovery-selection-foundation — Trending discovery and candidate selection: Foundation
 - [ ] 015-trending-discovery-selection-first-vertical-slice — Trending discovery and candidate selection: First Vertical Slice
 - [ ] 016-trending-discovery-selection-acceptance-and-edge-coverage — Trending discovery and candidate selection: Acceptance And Edge Coverage

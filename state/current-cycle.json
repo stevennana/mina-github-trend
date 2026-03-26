@@ -1,8 +1,8 @@
 {
-  "task_id": "012-daemon-lifecycle-control-plane-first-vertical-slice",
-  "started_at": "2026-03-26T23:54:25+09:00",
-  "artifact_dir": "state/artifacts/20260326T235425-012-daemon-lifecycle-control-plane-first-vertical-slice",
+  "task_id": "013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage",
+  "started_at": "2026-03-27T00:27:01+09:00",
+  "artifact_dir": "state/artifacts/20260327T002701-013-daemon-lifecycle-control-plane-acceptance-and-edge-coverage",
   "phase": "commit",
   "status": "running",
-  "updated_at": "2026-03-26T15:04:08.700Z"
+  "updated_at": "2026-03-26T15:37:07.711Z"
 }
