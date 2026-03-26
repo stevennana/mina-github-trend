@@ -41,7 +41,9 @@ Required commands for this task:
 - make verify
 
 Previous known gaps from the last evaluation:
-- none
+- Wire the editorial generation and retained-artifacts stage into the substantive trigger path instead of limiting it to injected local candidates; selected repositories from the normal GitHub Trending flow should be able to reach inspection and editorial retention.
+- Add end-to-end coverage that proves a mocked GitHub Trending selection proceeds through workspace inspection, structured analysis, note generation, validation, and retained artifact persistence, rather than stopping at `selected`.
+- Remove or justify the current gating that skips inspection/editorial for injected non-local repository URLs; as written, even `--candidates-file` only reaches the new feature for local repos.
 
 
 

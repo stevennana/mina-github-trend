@@ -14,7 +14,7 @@ from uuid import uuid4
 from mghtrend.application.discovery import DiscoverySelectionService
 from mghtrend.application.editorial import EditorialArtifactService
 from mghtrend.application.foundation import FoundationService
-from mghtrend.application.workspace import WorkspaceInspectionService, is_local_repo_url
+from mghtrend.application.workspace import WorkspaceInspectionService
 from mghtrend.config import Settings, load_settings
 from mghtrend.domain.discovery import TrendingCandidate, TrendingFetchMetadata, TrendingPage
 from mghtrend.domain.editorial import EditorialRetentionResult
@@ -248,44 +248,6 @@ def _run_discovery_selection(
             "decision": {
                 "reason": decision.reason,
                 "selected": None,
-                "skipped_full_names": list(decision.skipped_full_names),
-            },
-        }
-
-    should_inspect = injected_candidates is not None and (
-        workspace_inspector is not None or is_local_repo_url(selected.repo_url)
-    )
-    if not should_inspect:
-        store.append_run(
-            RunRecord(
-                run_id=run_id,
-                trigger_type="manual-dry-run" if dry_run else "manual",
-                status=run_status,
-                started_at=started_at,
-                ended_at=utc_now(),
-                selected_repo=selected.full_name,
-                selected_rank=selected.rank,
-            )
-        )
-        update_snapshot(
-            status="idle",
-            current_step="discovery-selection",
-            current_run_id=None,
-            current_repo=None,
-            last_run_status=run_status,
-            last_error=None,
-            message=f"Trending discovery selected {selected.full_name} at rank {selected.rank}.",
-        )
-        return {
-            "ok": True,
-            "message": (
-                "Trigger accepted; selected "
-                f"{selected.full_name} at rank {selected.rank}."
-            ),
-            "fetch": _fetch_metadata_payload(fetch_metadata),
-            "decision": {
-                "reason": decision.reason,
-                "selected": selected.to_dict(),
                 "skipped_full_names": list(decision.skipped_full_names),
             },
         }

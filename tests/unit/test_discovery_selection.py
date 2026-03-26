@@ -175,3 +175,28 @@ def test_parse_trending_repositories_handles_expected_markup_variations() -> Non
             rank=2,
         ),
     )
+
+
+def test_parse_trending_repositories_accepts_local_file_links_for_mock_pages(
+    tmp_path: Path,
+) -> None:
+    repo_path = tmp_path / "owner-one" / "project-alpha"
+    repo_path.mkdir(parents=True)
+    html = (
+        "<html><body><article><h2>"
+        f'<a href="{repo_path.as_uri()}">owner-one / project-alpha</a>'
+        "</h2></article></body></html>"
+    )
+
+    candidates = parse_trending_repositories(
+        html,
+        page_url=(tmp_path / "trending.html").as_uri(),
+    )
+
+    assert candidates == (
+        TrendingCandidate(
+            full_name="owner-one/project-alpha",
+            repo_url=repo_path.as_uri(),
+            rank=1,
+        ),
+    )

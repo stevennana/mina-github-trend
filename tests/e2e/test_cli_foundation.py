@@ -133,7 +133,7 @@ def _set_trending_url(config_path: Path, trending_url: str) -> None:
 
 def _create_local_git_repository(tmp_path: Path, *, name: str = "fixture-repo") -> Path:
     repo_path = tmp_path / name
-    repo_path.mkdir()
+    repo_path.mkdir(parents=True)
     (repo_path / "README.md").write_text("# Fixture Repo\n", encoding="utf-8")
     (repo_path / "pyproject.toml").write_text(
         "[project]\nname = 'fixture-repo'\n",
@@ -173,6 +173,25 @@ def _create_local_git_repository(tmp_path: Path, *, name: str = "fixture-repo") 
         text=True,
     )
     return repo_path
+
+
+def _write_mock_trending_page(tmp_path: Path, *repo_urls: str) -> Path:
+    articles = "\n".join(
+        (
+            "    <article class=\"Box-row\">\n"
+            "      <h2 class=\"h3 lh-condensed\">\n"
+            f"        <a href=\"{repo_url}\">{repo_url}</a>\n"
+            "      </h2>\n"
+            "    </article>"
+        )
+        for repo_url in repo_urls
+    )
+    trending_path = tmp_path / "mock-trending.html"
+    trending_path.write_text(
+        f"<html>\n  <body>\n{articles}\n  </body>\n</html>\n",
+        encoding="utf-8",
+    )
+    return trending_path
 
 
 @pytest.mark.e2e
@@ -339,17 +358,52 @@ def test_trigger_with_local_repo_candidate_retains_editorial_artifacts_and_clean
 
 
 @pytest.mark.e2e
-def test_trigger_without_candidates_file_fetches_mock_trending_page_and_persists_selection(
+def test_trigger_without_candidates_file_reaches_editorial_retention_from_mock_trending(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     config_path = tmp_path / "config" / "mghtrend.toml"
     pid_file = tmp_path / "runtime" / "mghtrend.pid"
-    _set_env(monkeypatch, tmp_path, config_path)
+    artifacts_dir = tmp_path / "artifacts"
+    workspace_root = tmp_path / "workspaces"
+    local_repo = _create_local_git_repository(tmp_path, name="owner-one/project-alpha")
+    llm_fixture_path = _write_llm_fixture(
+        tmp_path,
+        [
+            {
+                "project_summary": (
+                    "A fixture repository discovered through a mocked trending page."
+                ),
+                "project_type": "fixture repository",
+                "key_capabilities": [
+                    "can be selected from mocked trending markup",
+                    "retains validated editorial artifacts after inspection",
+                ],
+                "evidence_highlights": [
+                    {
+                        "claim": "The repository provides static README and source evidence.",
+                        "evidence_paths": ["README.md", "src/main.py"],
+                    }
+                ],
+                "risks_or_unknowns": [
+                    (
+                        "The fixture is intentionally small and exists to exercise "
+                        "the deterministic CLI flow."
+                    )
+                ],
+            },
+            {
+                "title": "Mock Trending Trigger Produces Retained Editorial Artifacts",
+                "markdown_body": _build_valid_markdown_body(local_repo.as_uri()),
+            },
+        ],
+    )
+    trending_path = _write_mock_trending_page(tmp_path, local_repo.as_uri())
+    _set_env(monkeypatch, tmp_path, config_path, llm_base=llm_fixture_path.as_uri())
 
     init_result = runner.invoke(app, ["init", "--config", str(config_path)])
     assert init_result.exit_code == 0
-    _set_trending_url(config_path, (FIXTURES / "trending-live.html").as_uri())
+    _set_trending_url(config_path, trending_path.as_uri())
 
     try:
         start_result = runner.invoke(app, ["start", "--config", str(config_path)])
@@ -366,19 +420,29 @@ def test_trigger_without_candidates_file_fetches_mock_trending_page_and_persists
             ],
         )
         assert trigger_result.exit_code == 0
-        assert "selected owner-one/project-alpha at rank 1" in trigger_result.stdout
+        assert "retained editorial artifacts for owner-one/project-alpha" in trigger_result.stdout
 
         history_result = runner.invoke(app, ["history", "--config", str(config_path)])
         assert history_result.exit_code == 0
-        assert "manual-dry-run" in history_result.stdout
-        assert "selected" in history_result.stdout
-        assert "owner-one/pro" in history_result.stdout
+        assert "Run history" in history_result.stdout
+
+        settings = load_settings(config_path)
+        runs = SqliteStore(settings.database_path).list_runs(limit=5)
+        assert len(runs) == 1
+        assert runs[0].status == "artifact-retained"
+        assert runs[0].selected_repo == "owner-one/project-alpha"
+        assert runs[0].note_path is not None
+        assert Path(runs[0].note_path).is_file()
+        assert (artifacts_dir / runs[0].run_id / "editorial-input.json").is_file()
+        assert (artifacts_dir / runs[0].run_id / "analysis.json").is_file()
+        assert len(_read_llm_fixture_requests(llm_fixture_path)) == 2
 
         status_result = runner.invoke(app, ["status", "--config", str(config_path)])
         assert status_result.exit_code == 0
         assert "idle" in status_result.stdout
-        assert "selected" in status_result.stdout
-        assert "discovery-selection" in status_result.stdout
+        assert "artifact-retained" in status_result.stdout
+        assert "editorial-artifacts" in status_result.stdout
+        assert not any(workspace_root.iterdir())
     finally:
         stop_result = runner.invoke(app, ["stop", "--config", str(config_path)])
         assert stop_result.exit_code == 0
@@ -393,7 +457,39 @@ def test_trigger_with_candidates_file_skips_persisted_retry_suppressed_repositor
     config_path = tmp_path / "config" / "mghtrend.toml"
     pid_file = tmp_path / "runtime" / "mghtrend.pid"
     candidates_file = tmp_path / "candidates.json"
-    _set_env(monkeypatch, tmp_path, config_path)
+    bravo_repo = _create_local_git_repository(tmp_path, name="owner/bravo")
+    llm_fixture_path = _write_llm_fixture(
+        tmp_path,
+        [
+            {
+                "project_summary": (
+                    "A fixture repository selected after retry cooldown suppression."
+                ),
+                "project_type": "fixture repository",
+                "key_capabilities": [
+                    "proves persisted retry suppression skips the higher-ranked candidate",
+                    "retains editorial artifacts for the selected fallback repository",
+                ],
+                "evidence_highlights": [
+                    {
+                        "claim": "The fallback repository still yields README and source evidence.",
+                        "evidence_paths": ["README.md", "src/main.py"],
+                    }
+                ],
+                "risks_or_unknowns": [
+                    (
+                        "The fixture is narrow and exists to keep retry-cooldown "
+                        "coverage deterministic."
+                    )
+                ],
+            },
+            {
+                "title": "Retry Suppression Still Reaches Editorial Retention",
+                "markdown_body": _build_valid_markdown_body(bravo_repo.as_uri()),
+            },
+        ],
+    )
+    _set_env(monkeypatch, tmp_path, config_path, llm_base=llm_fixture_path.as_uri())
 
     init_result = runner.invoke(app, ["init", "--config", str(config_path)])
     assert init_result.exit_code == 0
@@ -402,12 +498,12 @@ def test_trigger_with_candidates_file_skips_persisted_retry_suppressed_repositor
             [
                 {
                     "full_name": "owner/alpha",
-                    "repo_url": "https://github.com/owner/alpha",
+                    "repo_url": _create_local_git_repository(tmp_path, name="owner/alpha").as_uri(),
                     "rank": 1,
                 },
                 {
                     "full_name": "owner/bravo",
-                    "repo_url": "https://github.com/owner/bravo",
+                    "repo_url": bravo_repo.as_uri(),
                     "rank": 2,
                 },
             ]
@@ -420,7 +516,7 @@ def test_trigger_with_candidates_file_skips_persisted_retry_suppressed_repositor
     store = SqliteStore(settings.database_path)
     alpha = TrendingCandidate(
         full_name="owner/alpha",
-        repo_url="https://github.com/owner/alpha",
+        repo_url=(tmp_path / "owner" / "alpha").as_uri(),
         rank=1,
     )
     store.upsert_repository_observation(alpha, seen_at=failed_at)
@@ -443,11 +539,16 @@ def test_trigger_with_candidates_file_skips_persisted_retry_suppressed_repositor
             ],
         )
         assert trigger_result.exit_code == 0
-        assert "selected owner/bravo at rank 2" in trigger_result.stdout
+        assert "retained editorial artifacts for owner/bravo" in trigger_result.stdout
 
         history_result = runner.invoke(app, ["history", "--config", str(config_path)])
         assert history_result.exit_code == 0
-        assert "owner/bravo" in history_result.stdout
+        assert "Run history" in history_result.stdout
+        runs = SqliteStore(load_settings(config_path).database_path).list_runs(limit=5)
+        assert len(runs) == 1
+        assert runs[0].status == "artifact-retained"
+        assert runs[0].selected_repo == "owner/bravo"
+        assert len(_read_llm_fixture_requests(llm_fixture_path)) == 2
     finally:
         stop_result = runner.invoke(app, ["stop", "--config", str(config_path)])
         assert stop_result.exit_code == 0

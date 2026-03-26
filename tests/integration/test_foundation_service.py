@@ -28,6 +28,7 @@ from mghtrend.domain.editorial import (
 )
 from mghtrend.domain.runtime import RunRecord, RuntimeSnapshot, utc_now
 from mghtrend.domain.workspace import StaticRepositoryEvidence, WorkspaceInspectionResult
+from mghtrend.infrastructure.github_trending import parse_trending_repositories
 from mghtrend.infrastructure.sqlite_store import SqliteStore
 from mghtrend.worker.main import _run_discovery_selection
 
@@ -157,7 +158,7 @@ class FakeEditorialRetainer:
 
 def _create_local_git_repository(tmp_path: Path, *, name: str = "fixture-repo") -> Path:
     repo_path = tmp_path / name
-    repo_path.mkdir()
+    repo_path.mkdir(parents=True)
     (repo_path / "README.md").write_text("# Fixture Repo\n", encoding="utf-8")
     (repo_path / "pyproject.toml").write_text(
         "[project]\nname = 'fixture-repo'\n",
@@ -197,6 +198,25 @@ def _create_local_git_repository(tmp_path: Path, *, name: str = "fixture-repo") 
         text=True,
     )
     return repo_path
+
+
+def _write_mock_trending_page(tmp_path: Path, *repo_urls: str) -> Path:
+    articles = "\n".join(
+        (
+            "    <article class=\"Box-row\">\n"
+            "      <h2 class=\"h3 lh-condensed\">\n"
+            f"        <a href=\"{repo_url}\">{repo_url}</a>\n"
+            "      </h2>\n"
+            "    </article>"
+        )
+        for repo_url in repo_urls
+    )
+    trending_path = tmp_path / "mock-trending.html"
+    trending_path.write_text(
+        f"<html>\n  <body>\n{articles}\n  </body>\n</html>\n",
+        encoding="utf-8",
+    )
+    return trending_path
 
 
 @pytest.mark.integration
@@ -749,13 +769,44 @@ def test_discovery_selection_service_skips_repositories_in_retry_cooldown(
 
 
 @pytest.mark.integration
-def test_worker_trigger_records_selection_run_and_snapshot_from_live_trending_fetch(
+def test_worker_trigger_from_mock_trending_fetch_reaches_editorial_retention(
     tmp_path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     config_path = tmp_path / "config.toml"
     config_path.write_text("", encoding="utf-8")
-    monkeypatch.setenv("LLM_BASE", "https://llm.example.com/v1")
+    local_repo = _create_local_git_repository(tmp_path, name="owner-one/project-alpha")
+    llm_fixture_path = _write_llm_fixture(
+        tmp_path,
+        [
+            {
+                "project_summary": "A fixture repository used to prove mocked trending retention.",
+                "project_type": "fixture repository",
+                "key_capabilities": [
+                    "can be discovered from a mocked trending page",
+                    "retains validated editorial artifacts after inspection",
+                ],
+                "evidence_highlights": [
+                    {
+                        "claim": "The fixture includes README and source evidence for analysis.",
+                        "evidence_paths": ["README.md", "src/main.py"],
+                    }
+                ],
+                "risks_or_unknowns": [
+                    (
+                        "The repository is intentionally small and only exercises "
+                        "the deterministic test flow."
+                    )
+                ],
+            },
+            {
+                "title": "Mock Trending Selection Reaches Editorial Retention",
+                "markdown_body": _build_valid_markdown_body(local_repo.as_uri()),
+            },
+        ],
+    )
+    trending_path = _write_mock_trending_page(tmp_path, local_repo.as_uri())
+    monkeypatch.setenv("LLM_BASE", llm_fixture_path.as_uri())
     monkeypatch.setenv("TOKEN", "secret-token")
     monkeypatch.setenv("MODEL", "gpt-test")
     monkeypatch.setenv("SITE_URL", "https://notes.example.com")
@@ -763,11 +814,12 @@ def test_worker_trigger_records_selection_run_and_snapshot_from_live_trending_fe
 
     settings = load_settings(config_path)
     settings.service.data_dir = tmp_path / "data"
+    settings.service.workspace_root = tmp_path / "workspaces"
+    settings.service.artifacts_dir = tmp_path / "artifacts"
+    settings.github.trending_url = trending_path.as_uri()
     store = SqliteStore(settings.database_path)
     discovery_service = DiscoverySelectionService(store)
-    fetcher = FakeTrendingFetcher(
-        (FIXTURES / "trending-standard.html").read_text(encoding="utf-8")
-    )
+    fetcher = FakeTrendingFetcher(trending_path.read_text(encoding="utf-8"))
     snapshot = RuntimeSnapshot(
         status="idle",
         current_step="discovery-selection",
@@ -793,31 +845,38 @@ def test_worker_trigger_records_selection_run_and_snapshot_from_live_trending_fe
         discovery_service=discovery_service,
         update_snapshot=update_snapshot,
         fetcher=fetcher,
+        parser=parse_trending_repositories,
     )
     runs = store.list_runs(limit=5)
     selected_repo = store.get_repository("owner-one/project-alpha")
 
     assert response["ok"] is True
     assert response["fetch"] == {
-        "requested_url": "https://github.com/trending",
-        "final_url": "https://github.com/trending",
+        "requested_url": trending_path.as_uri(),
+        "final_url": trending_path.as_uri(),
         "fetched_at": "2026-03-27T00:00:00+00:00",
         "status_code": 200,
         "content_type": "text/html",
         "content_length": len(fetcher.html.encode("utf-8")),
     }
-    assert "selected owner-one/project-alpha at rank 1" in str(response["message"])
+    assert "retained editorial artifacts for owner-one/project-alpha" in str(response["message"])
+    assert response["inspection"] is not None
+    assert response["inspection"]["clone"]["outcome"] == "success"
+    assert response["editorial"]["retained_artifact"]["llm_requested"] is True
+    assert Path(response["editorial"]["retained_artifact"]["paths"]["analysis_path"]).is_file()
     assert len(runs) == 1
     assert runs[0].trigger_type == "manual-dry-run"
-    assert runs[0].status == "selected"
+    assert runs[0].status == "artifact-retained"
     assert runs[0].selected_repo == "owner-one/project-alpha"
     assert runs[0].selected_rank == 1
+    assert runs[0].note_path is not None
     assert selected_repo is not None
     assert selected_repo.first_seen_at is not None
     assert snapshot.status == "idle"
-    assert snapshot.current_step == "discovery-selection"
-    assert snapshot.last_run_status == "selected"
-    assert snapshot.message == "Trending discovery selected owner-one/project-alpha at rank 1."
+    assert snapshot.current_step == "editorial-artifacts"
+    assert snapshot.last_run_status == "artifact-retained"
+    assert snapshot.message == "Editorial artifacts retained for owner-one/project-alpha."
+    assert len(_read_llm_fixture_requests(llm_fixture_path)) == 2
 
 
 @pytest.mark.integration

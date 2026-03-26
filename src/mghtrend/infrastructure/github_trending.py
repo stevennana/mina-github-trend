@@ -76,19 +76,28 @@ def _candidate_from_href(href: str | None, *, page_url: str) -> TrendingCandidat
     absolute_url = urljoin(page_url, href)
     parsed = urlparse(absolute_url)
     page = urlparse(page_url)
-    if parsed.scheme not in {"http", "https"}:
-        return None
-    if page.scheme in {"http", "https"} and parsed.netloc != page.netloc:
-        return None
+    if parsed.scheme in {"http", "https"}:
+        if page.scheme in {"http", "https"} and parsed.netloc != page.netloc:
+            return None
 
-    parts = [unquote(part) for part in parsed.path.split("/") if part]
-    if len(parts) != 2:
-        return None
+        parts = [unquote(part) for part in parsed.path.split("/") if part]
+        if len(parts) != 2:
+            return None
 
-    full_name = f"{parts[0]}/{parts[1]}"
+        full_name = f"{parts[0]}/{parts[1]}"
+        repo_url = f"{parsed.scheme}://{parsed.netloc}/{full_name}"
+    elif parsed.scheme == "file" and page.scheme == "file":
+        parts = [unquote(part) for part in parsed.path.split("/") if part]
+        if len(parts) < 2:
+            return None
+
+        full_name = f"{parts[-2]}/{parts[-1]}"
+        repo_url = absolute_url
+    else:
+        return None
     return TrendingCandidate(
         full_name=full_name,
-        repo_url=f"{parsed.scheme}://{parsed.netloc}/{full_name}",
+        repo_url=repo_url,
         rank=0,
     )
 
