@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from mghtrend.application.discovery import DiscoverySelectionService
+from mghtrend.application.editorial import EditorialArtifactService
 from mghtrend.application.foundation import FoundationService
 from mghtrend.application.workspace import (
     MANAGED_WORKSPACE_MARKER,
@@ -15,6 +16,12 @@ from mghtrend.application.workspace import (
 )
 from mghtrend.config import load_settings
 from mghtrend.domain.discovery import TrendingCandidate, TrendingFetchMetadata, TrendingPage
+from mghtrend.domain.editorial import (
+    EditorialPromptInput,
+    EditorialRetentionResult,
+    RetainedArtifactPaths,
+    RetainedEditorialArtifact,
+)
 from mghtrend.domain.runtime import RunRecord, RuntimeSnapshot, utc_now
 from mghtrend.domain.workspace import StaticRepositoryEvidence, WorkspaceInspectionResult
 from mghtrend.infrastructure.sqlite_store import SqliteStore
@@ -55,6 +62,41 @@ class FakeWorkspaceInspector:
             repository_path=f"/tmp/{run_id}/repo",
             evidence=StaticRepositoryEvidence(
                 tree_summary=("README.md",),
+            ),
+        )
+
+
+class FakeEditorialRetainer:
+    def retain_artifacts(
+        self,
+        candidate: TrendingCandidate,
+        inspection: WorkspaceInspectionResult,
+        *,
+        dry_run: bool,
+        generated_at: str,
+    ) -> EditorialRetentionResult:
+        return EditorialRetentionResult(
+            prompt_input=EditorialPromptInput(
+                run_id=inspection.run_id,
+                generated_at=generated_at,
+                repository_full_name=candidate.full_name,
+                repository_url=candidate.repo_url,
+                repository_rank=candidate.rank,
+                post_language="en",
+                evidence=inspection.evidence,
+            ),
+            retained_artifact=RetainedEditorialArtifact(
+                run_id=inspection.run_id,
+                repository_full_name=candidate.full_name,
+                generated_at=generated_at,
+                dry_run=dry_run,
+                llm_requested=False,
+                paths=RetainedArtifactPaths(
+                    artifact_dir=f"/tmp/{inspection.run_id}",
+                    prompt_input_path=f"/tmp/{inspection.run_id}/editorial-input.json",
+                    note_path=f"/tmp/{inspection.run_id}/note.md",
+                    metadata_path=f"/tmp/{inspection.run_id}/retained-artifact.json",
+                ),
             ),
         )
 
@@ -372,6 +414,57 @@ def test_workspace_inspection_service_clones_local_repo_collects_evidence_and_cl
 
 
 @pytest.mark.integration
+def test_editorial_artifact_service_retains_structured_prompt_input_and_note_scaffold(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "config.toml"
+    config_path.write_text("", encoding="utf-8")
+    monkeypatch.setenv("LLM_BASE", "https://llm.example.com/v1")
+    monkeypatch.setenv("TOKEN", "secret-token")
+    monkeypatch.setenv("MODEL", "gpt-test")
+    monkeypatch.setenv("SITE_URL", "https://notes.example.com")
+    monkeypatch.setenv("API_KEY", "secret-key")
+
+    local_repo = _create_local_git_repository(tmp_path)
+    settings = load_settings(config_path)
+    settings.service.workspace_root = tmp_path / "workspaces"
+    settings.service.artifacts_dir = tmp_path / "artifacts"
+    inspection_service = WorkspaceInspectionService(settings)
+    artifact_service = EditorialArtifactService(settings)
+    candidate = TrendingCandidate(
+        full_name="owner/fixture",
+        repo_url=local_repo.as_uri(),
+        rank=1,
+    )
+    inspection = inspection_service.inspect_candidate(candidate, run_id="manual-test")
+
+    retained = artifact_service.retain_artifacts(
+        candidate,
+        inspection,
+        dry_run=True,
+        generated_at="2026-03-27T00:00:00+00:00",
+    )
+
+    prompt_input_path = Path(retained.retained_artifact.paths.prompt_input_path)
+    note_path = Path(retained.retained_artifact.paths.note_path)
+    metadata_path = Path(retained.retained_artifact.paths.metadata_path)
+
+    assert prompt_input_path.is_file()
+    assert note_path.is_file()
+    assert metadata_path.is_file()
+    assert retained.prompt_input.repository_full_name == "owner/fixture"
+    assert retained.prompt_input.evidence.readme is not None
+    assert retained.retained_artifact.llm_requested is False
+    assert "owner/fixture" in note_path.read_text(encoding="utf-8")
+    assert "AI disclaimer" in note_path.read_text(encoding="utf-8")
+    assert "editorial foundation slice" in note_path.read_text(encoding="utf-8")
+    assert '"repository_full_name": "owner/fixture"' in prompt_input_path.read_text(
+        encoding="utf-8"
+    )
+
+
+@pytest.mark.integration
 def test_workspace_inspection_service_cleans_failed_workspace(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -626,7 +719,7 @@ def test_worker_trigger_records_selection_run_and_snapshot_from_live_trending_fe
 
 
 @pytest.mark.integration
-def test_worker_trigger_inspects_local_candidate_and_cleans_workspace(
+def test_worker_trigger_retains_editorial_artifacts_for_local_candidate_and_cleans_workspace(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -679,16 +772,19 @@ def test_worker_trigger_inspects_local_candidate_and_cleans_workspace(
     runs = store.list_runs(limit=5)
 
     assert response["ok"] is True
-    assert "inspected owner/fixture" in str(response["message"])
+    assert "retained editorial artifacts for owner/fixture" in str(response["message"])
     assert response["inspection"] is not None
     assert response["inspection"]["clone"]["outcome"] == "success"
     assert response["inspection"]["evidence"]["source_files"][0]["path"] == "src/main.py"
+    assert response["editorial"]["retained_artifact"]["llm_requested"] is False
+    assert Path(response["editorial"]["retained_artifact"]["paths"]["note_path"]).is_file()
     assert len(runs) == 1
-    assert runs[0].status == "inspected"
+    assert runs[0].status == "artifact-retained"
     assert runs[0].selected_repo == "owner/fixture"
-    assert snapshot.current_step == "workspace-inspection"
-    assert snapshot.last_run_status == "inspected"
-    assert snapshot.message == "Workspace inspection completed for owner/fixture."
+    assert runs[0].note_path is not None
+    assert snapshot.current_step == "editorial-artifacts"
+    assert snapshot.last_run_status == "artifact-retained"
+    assert snapshot.message == "Editorial artifacts retained for owner/fixture."
     assert not any(settings.service.workspace_root.iterdir())
 
 
@@ -766,6 +862,7 @@ def test_worker_trigger_respects_retry_cooldown_until_exact_boundary(
         discovery_service=discovery_service,
         update_snapshot=update_snapshot,
         workspace_inspector=FakeWorkspaceInspector(),
+        editorial_retainer=FakeEditorialRetainer(),
     )
     at_boundary = _run_discovery_selection(
         {
@@ -778,6 +875,7 @@ def test_worker_trigger_respects_retry_cooldown_until_exact_boundary(
         discovery_service=discovery_service,
         update_snapshot=update_snapshot,
         workspace_inspector=FakeWorkspaceInspector(),
+        editorial_retainer=FakeEditorialRetainer(),
     )
 
     assert during_cooldown["ok"] is True
@@ -793,6 +891,7 @@ def test_worker_trigger_respects_retry_cooldown_until_exact_boundary(
         "skipped_full_names": [],
     }
     assert at_boundary["inspection"]["evidence"]["tree_summary"] == ["README.md"]
+    assert at_boundary["editorial"]["retained_artifact"]["llm_requested"] is False
 
 
 @pytest.mark.integration

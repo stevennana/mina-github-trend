@@ -12,10 +12,12 @@ from typing import Protocol
 from uuid import uuid4
 
 from mghtrend.application.discovery import DiscoverySelectionService
+from mghtrend.application.editorial import EditorialArtifactService
 from mghtrend.application.foundation import FoundationService
 from mghtrend.application.workspace import WorkspaceInspectionService, is_local_repo_url
 from mghtrend.config import Settings, load_settings
 from mghtrend.domain.discovery import TrendingCandidate, TrendingFetchMetadata, TrendingPage
+from mghtrend.domain.editorial import EditorialRetentionResult
 from mghtrend.domain.runtime import RunRecord, RuntimeSnapshot, utc_now
 from mghtrend.domain.workspace import WorkspaceInspectionResult
 from mghtrend.infrastructure.control_socket import ControlSocketServer
@@ -108,6 +110,17 @@ class WorkspaceInspector(Protocol):
     ) -> WorkspaceInspectionResult: ...
 
 
+class EditorialRetainer(Protocol):
+    def retain_artifacts(
+        self,
+        candidate: TrendingCandidate,
+        inspection: WorkspaceInspectionResult,
+        *,
+        dry_run: bool,
+        generated_at: str,
+    ) -> EditorialRetentionResult: ...
+
+
 def _fetch_metadata_payload(metadata: TrendingFetchMetadata | None) -> dict[str, object] | None:
     return metadata.to_dict() if metadata is not None else None
 
@@ -130,6 +143,7 @@ def _run_discovery_selection(
     fetcher: TrendingFetcher | None = None,
     parser: TrendingParser | None = None,
     workspace_inspector: WorkspaceInspector | None = None,
+    editorial_retainer: EditorialRetainer | None = None,
 ) -> dict[str, object]:
     try:
         injected_candidates = _load_trigger_candidates(payload)
@@ -322,30 +336,83 @@ def _run_discovery_selection(
             },
         }
 
-    run_status = "inspected"
+    update_snapshot(
+        status="running",
+        current_step="editorial-artifacts",
+        current_run_id=run_id,
+        current_repo=selected.full_name,
+        message=f"Retaining editorial artifacts for {selected.full_name}.",
+        last_error=None,
+    )
+    finished_at = utc_now()
+    try:
+        retention = (editorial_retainer or EditorialArtifactService(settings)).retain_artifacts(
+            selected,
+            inspection,
+            dry_run=dry_run,
+            generated_at=finished_at,
+        )
+    except Exception as exc:  # pragma: no cover - defensive
+        error_message = str(exc)
+        store.append_run(
+            RunRecord(
+                run_id=run_id,
+                trigger_type="manual-dry-run" if dry_run else "manual",
+                status="failed",
+                started_at=started_at,
+                ended_at=finished_at,
+                selected_repo=selected.full_name,
+                selected_rank=selected.rank,
+                error_message=error_message,
+            )
+        )
+        update_snapshot(
+            status="idle",
+            current_step="editorial-artifacts",
+            current_run_id=None,
+            current_repo=None,
+            last_run_status="failed",
+            last_error=error_message,
+            message=f"Editorial artifact retention failed for {selected.full_name}.",
+        )
+        logging.exception("Editorial artifact retention failed for %s", selected.full_name)
+        return {
+            "ok": False,
+            "message": f"Editorial artifact retention failed: {error_message}",
+            "fetch": _fetch_metadata_payload(fetch_metadata),
+            "decision": {
+                "reason": decision.reason,
+                "selected": selected.to_dict(),
+                "skipped_full_names": list(decision.skipped_full_names),
+            },
+            "inspection": inspection.to_dict(),
+        }
+
+    run_status = "artifact-retained"
     store.append_run(
         RunRecord(
             run_id=run_id,
             trigger_type="manual-dry-run" if dry_run else "manual",
             status=run_status,
             started_at=started_at,
-            ended_at=utc_now(),
+            ended_at=finished_at,
             selected_repo=selected.full_name,
             selected_rank=selected.rank,
+            note_path=retention.retained_artifact.paths.note_path,
         )
     )
     update_snapshot(
         status="idle",
-        current_step="workspace-inspection",
+        current_step="editorial-artifacts",
         current_run_id=None,
         current_repo=None,
         last_run_status=run_status,
         last_error=None,
-        message=f"Workspace inspection completed for {selected.full_name}.",
+        message=f"Editorial artifacts retained for {selected.full_name}.",
     )
     return {
         "ok": True,
-        "message": f"Trigger accepted; inspected {selected.full_name} in a local workspace.",
+        "message": f"Trigger accepted; retained editorial artifacts for {selected.full_name}.",
         "fetch": _fetch_metadata_payload(fetch_metadata),
         "decision": {
             "reason": decision.reason,
@@ -353,6 +420,7 @@ def _run_discovery_selection(
             "skipped_full_names": list(decision.skipped_full_names),
         },
         "inspection": inspection.to_dict(),
+        "editorial": retention.to_dict(),
     }
 
 

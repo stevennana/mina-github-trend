@@ -5,7 +5,7 @@
   "id": "020-editorial-generation-retained-artifacts-foundation",
   "title": "Editorial generation and retained artifacts: Foundation",
   "order": 20,
-  "status": "queued",
+  "status": "active",
   "next_task_on_success": "021-editorial-generation-retained-artifacts-first-vertical-slice",
   "prompt_docs": [
     "AGENTS.md",
@@ -57,3 +57,6 @@ Promote only when the editorial generation and retained artifacts behavior works
 
 - Start here. Append timestamped progress notes as work lands.
 - Note when existing partial implementations were found and reused instead of replaced.
+- 2026-03-26T17:44:27.281Z: restored as current task after 019-workspace-management-static-inspection-acceptance-and-edge-coverage promotion.
+- 2026-03-26T17:50:50Z: reused the existing CLI -> control socket -> worker -> discovery/inspection path instead of replacing it, and added a minimal editorial foundation seam with structured editorial prompt input contracts plus retained artifact persistence under the configured artifacts directory.
+- 2026-03-26T17:50:50Z: extended the deterministic local dry-run path to retain `editorial-input.json`, `note.md`, and retained-artifact metadata after workspace inspection, recorded the retained note path in run history, and added unit/integration/E2E coverage for the new end-to-end artifact-retention stage.

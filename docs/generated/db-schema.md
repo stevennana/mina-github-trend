@@ -21,6 +21,8 @@ Used for the persisted daemon snapshot, including PID, current step, next run, l
 - `note_path` text nullable
 - `error_message` text nullable
 
+The foundation editorial slice stores the retained local `note.md` artifact path here so operator history can point at the generated Markdown scaffold before publication is implemented.
+
 ## `repositories`
 
 - `full_name` text primary key

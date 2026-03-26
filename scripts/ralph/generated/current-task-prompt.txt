@@ -2,47 +2,43 @@ Read the following repository documents before making changes:
 - AGENTS.md
 - ARCHITECTURE.md
 - docs/CLI_SURFACE.md
-- docs/product-specs/workspace-management-static-inspection.md
-- docs/exec-plans/active/019-workspace-management-static-inspection-acceptance-and-edge-coverage.md
+- docs/product-specs/editorial-generation-retained-artifacts.md
+- docs/exec-plans/active/020-editorial-generation-retained-artifacts-foundation.md
 
-Current task id: 019-workspace-management-static-inspection-acceptance-and-edge-coverage
-Current task title: Workspace management and static repository inspection: Acceptance And Edge Coverage
+Current task id: 020-editorial-generation-retained-artifacts-foundation
+Current task title: Editorial generation and retained artifacts: Foundation
 
 Objective:
-Close the remaining workspace management and static repository inspection acceptance, edge-case, and coverage gaps.
+Prepare the minimum foundation needed to deliver the first editorial generation and retained artifacts slice without broadening into the full feature.
 
 Scope:
-- close the remaining acceptance and edge-case gaps for workspace management and static repository inspection
-- make the remaining workspace management and static repository inspection acceptance criteria and edge handling explicit in implementation and docs
+- establish the minimum implementation and repo wiring needed for the first editorial generation and retained artifacts slice
+- prepare the repo contracts, docs, and checks needed to deliver the first editorial generation and retained artifacts path safely
 
 Out of scope:
 - unrelated feature fronts
 - future product expansion beyond this feature
-- other planned workspace management and static repository inspection slices outside this task
+- other planned editorial generation and retained artifacts slices outside this task
 
 Exit criteria:
-1. cleanup logic stays constrained to the configured workspace root
+1. The minimum enabling work for the first editorial generation and retained artifacts slice is in place.
 2. The task's required checks pass.
 
 Required checks:
 - make verify
-- make worker-smoke
 
 Evaluator notes:
-Promote only when the remaining acceptance and edge-case gaps for workspace management and static repository inspection are closed in substance.
-Promote only when the workspace management and static repository inspection behavior works end-to-end in substance.
+Promote only when the minimum enabling work for editorial generation and retained artifacts is actually in place.
+Promote only when the editorial generation and retained artifacts behavior works end-to-end in substance.
 
 Required repository artifacts for this task:
 - none
 
 Required commands for this task:
 - make verify
-- make worker-smoke
 
 Previous known gaps from the last evaluation:
-- `cleanup_stale_workspaces()` and `repair_startup_workspaces()` do not distinguish managed run workspaces from unmanaged regular directories under the workspace root; they currently remove any non-symlink child directory.
-- Coverage is missing for the claimed unmanaged-entry behavior: there is no test proving stale cleanup/startup repair preserve an unmanaged regular directory under the workspace root.
-- Because that behavior is neither implemented nor proven, the remaining workspace-management acceptance and edge-case gaps are not closed in substance.
+- none
 
 
 

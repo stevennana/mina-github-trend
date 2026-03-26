@@ -5,7 +5,7 @@
   "id": "019-workspace-management-static-inspection-acceptance-and-edge-coverage",
   "title": "Workspace management and static repository inspection: Acceptance And Edge Coverage",
   "order": 19,
-  "status": "active",
+  "status": "completed",
   "next_task_on_success": "020-editorial-generation-retained-artifacts-foundation",
   "prompt_docs": [
     "AGENTS.md",
@@ -21,7 +21,8 @@
   "human_review_triggers": [
     "The task broadens into unrelated feature work.",
     "The deterministic checks do not actually prove the claimed behavior."
-  ]
+  ],
+  "completed_at": "2026-03-26T17:44:27.281Z"
 }
 ```
 
@@ -69,3 +70,4 @@ Promote only when the workspace management and static repository inspection beha
 - 2026-03-27T11:31:00+09:00: Added focused unit, integration, and CLI E2E coverage for workspace-root escape rejection, symlinked repository evidence exclusion, and symlink-safe workspace cleanup behavior. `UV_CACHE_DIR=$PWD/.uv-cache make verify` passed and `UV_CACHE_DIR=$PWD/.uv-cache make worker-smoke` passed.
 - 2026-03-27T12:45:00+09:00: Reused the existing workspace service and startup-repair seams, then made managed run workspaces explicit with an in-workspace marker so stale cleanup and startup repair only remove directories created by the app and preserve unmanaged regular directories under the configured workspace root.
 - 2026-03-27T12:45:00+09:00: Added integration and CLI recovery coverage for the managed-workspace marker path and for the claimed unmanaged-directory preservation behavior, updated the CLI/product docs to state that cleanup only touches managed run workspaces, and reran `UV_CACHE_DIR=$PWD/.uv-cache make verify` plus `UV_CACHE_DIR=$PWD/.uv-cache make worker-smoke` successfully.
+- 2026-03-26T17:44:27.281Z: automatically promoted after deterministic checks and evaluator approval.

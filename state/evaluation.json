@@ -1,21 +1,16 @@
 {
-  "checked_at": "2026-03-26T17:44:27.009Z",
-  "task_id": "019-workspace-management-static-inspection-acceptance-and-edge-coverage",
+  "checked_at": "2026-03-26T17:56:46.564Z",
+  "task_id": "020-editorial-generation-retained-artifacts-foundation",
   "status": "done",
   "promotion_eligible": true,
   "deterministic": {
-    "checked_at": "2026-03-26T17:41:59.641Z",
-    "task_id": "019-workspace-management-static-inspection-acceptance-and-edge-coverage",
+    "checked_at": "2026-03-26T17:54:07.030Z",
+    "task_id": "020-editorial-generation-retained-artifacts-foundation",
     "commands": [
       {
         "command": "make verify",
         "ok": true,
-        "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 20 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 13 items\n\ntests/unit/test_config.py .                                              [  7%]\ntests/unit/test_discovery_selection.py .......                           [ 61%]\ntests/unit/test_workspace_inspection.py .....                            [100%]\n\n============================== 13 passed in 0.07s ==============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 15 items\n\ntests/integration/test_foundation_service.py ...............             [100%]\n\n============================== 15 passed in 0.35s ==============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 9 items\n\ntests/e2e/test_cli_foundation.py .........                               [100%]\n\n============================== 9 passed in 36.78s ==============================\n"
-      },
-      {
-        "command": "make worker-smoke",
-        "ok": true,
-        "output": "uv run python -m mghtrend.worker.main --once\n[03/27/26 02:41:59] INFO     Bootstrap smoke completed for data/mghtrend.db     \n"
+        "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 22 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 14 items\n\ntests/unit/test_config.py .                                              [  7%]\ntests/unit/test_discovery_selection.py .......                           [ 57%]\ntests/unit/test_editorial_artifacts.py .                                 [ 64%]\ntests/unit/test_workspace_inspection.py .....                            [100%]\n\n============================== 14 passed in 0.08s ==============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 16 items\n\ntests/integration/test_foundation_service.py ................            [100%]\n\n============================== 16 passed in 0.45s ==============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 9 items\n\ntests/e2e/test_cli_foundation.py .........                               [100%]\n\n============================== 9 passed in 36.85s ==============================\n"
       }
     ],
     "missing_files": [],
@@ -24,16 +19,15 @@
   "llm": {
     "decision": "done",
     "recommend_promotion": true,
-    "confidence": 0.9,
-    "summary": "Task 019 is complete in substance. The implementation now marks app-created run workspaces, limits stale cleanup and startup repair to managed directories under the configured workspace root, skips unmanaged and symlinked entries, and preserves the static-inspection boundary against repo-controlled symlinks. The required checks were reported passing, and the repository contains matching unit, integration, and E2E coverage for the claimed acceptance and edge-case behavior.",
+    "confidence": 0.89,
+    "summary": "Task 020 is complete in substance. The repository now has the minimum editorial-generation foundation needed for the next slice: structured editorial prompt-input contracts, deterministic retained-artifact writing (`editorial-input.json`, `note.md`, `retained-artifact.json`), worker/runtime wiring for an `editorial-artifacts` step, persisted `note_path` in run history, and unit/integration/E2E coverage for the end-to-end dry-run local-candidate path through the daemon CLI. This is appropriately narrow for a foundation task and does not prematurely implement the full LLM/publishing slice reserved for task 021.",
     "satisfied_exit_criteria": [
-      "Cleanup logic is constrained to the configured workspace root in substance: run workspace creation rejects root-escaping run IDs, stale cleanup/startup repair only act on managed non-symlinked directories under the workspace root, and symlinked/unmanaged root entries are preserved.",
-      "The task's required checks passed: `make verify` and `make worker-smoke` are both green in the deterministic check summary.",
-      "The end-to-end recovery path is covered in substance: forced-stop recovery removes a managed leftover workspace on restart, while integration coverage proves unmanaged directories and symlinked entries are not removed.",
-      "Docs were updated to make the managed-workspace and cleanup boundaries explicit in the product spec, CLI surface, and active exec plan."
+      "The minimum enabling work for the first editorial generation and retained artifacts slice is in place.",
+      "The task's required checks pass (`make verify` in the provided deterministic check summary).",
+      "The retained-artifacts behavior works end-to-end in substance for the scoped foundation path: CLI trigger -> daemon worker -> workspace inspection -> retained artifacts -> run history/state update -> workspace cleanup."
     ],
     "missing_requirements": [],
     "human_review_triggers": []
   },
-  "summary": "Task 019 is complete in substance. The implementation now marks app-created run workspaces, limits stale cleanup and startup repair to managed directories under the configured workspace root, skips unmanaged and symlinked entries, and preserves the static-inspection boundary against repo-controlled symlinks. The required checks were reported passing, and the repository contains matching unit, integration, and E2E coverage for the claimed acceptance and edge-case behavior."
+  "summary": "Task 020 is complete in substance. The repository now has the minimum editorial-generation foundation needed for the next slice: structured editorial prompt-input contracts, deterministic retained-artifact writing (`editorial-input.json`, `note.md`, `retained-artifact.json`), worker/runtime wiring for an `editorial-artifacts` step, persisted `note_path` in run history, and unit/integration/E2E coverage for the end-to-end dry-run local-candidate path through the daemon CLI. This is appropriately narrow for a foundation task and does not prematurely implement the full LLM/publishing slice reserved for task 021."
 }

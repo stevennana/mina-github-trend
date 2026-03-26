@@ -191,13 +191,14 @@ def test_background_daemon_lifecycle(
 
 
 @pytest.mark.e2e
-def test_trigger_with_local_repo_candidate_inspects_workspace_and_cleans_it(
+def test_trigger_with_local_repo_candidate_retains_editorial_artifacts_and_cleans_workspace(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     config_path = tmp_path / "config" / "mghtrend.toml"
     pid_file = tmp_path / "runtime" / "mghtrend.pid"
     candidates_file = tmp_path / "candidates.json"
+    artifacts_dir = tmp_path / "artifacts"
     workspace_root = tmp_path / "workspaces"
     _set_env(monkeypatch, tmp_path, config_path)
 
@@ -234,20 +235,27 @@ def test_trigger_with_local_repo_candidate_inspects_workspace_and_cleans_it(
             ],
         )
         assert trigger_result.exit_code == 0
-        assert "inspected owner/fixture" in trigger_result.stdout
+        assert "retained editorial artifacts for owner/fixture" in trigger_result.stdout
 
         history_result = runner.invoke(app, ["history", "--config", str(config_path)])
         assert history_result.exit_code == 0
         assert "Run history" in history_result.stdout
-        assert "manual-dry-run" in history_result.stdout
-        assert "inspected" in history_result.stdout
-        assert "owner/fixture" in history_result.stdout
+
+        settings = load_settings(config_path)
+        runs = SqliteStore(settings.database_path).list_runs(limit=5)
+        assert len(runs) == 1
+        assert runs[0].trigger_type == "manual-dry-run"
+        assert runs[0].status == "artifact-retained"
+        assert runs[0].selected_repo == "owner/fixture"
+        assert runs[0].note_path is not None
+        assert Path(runs[0].note_path).is_file()
+        assert (artifacts_dir / runs[0].run_id / "editorial-input.json").is_file()
 
         status_result = runner.invoke(app, ["status", "--config", str(config_path)])
         assert status_result.exit_code == 0
         assert "idle" in status_result.stdout
-        assert "inspected" in status_result.stdout
-        assert "workspace-inspection" in status_result.stdout
+        assert "artifact-retained" in status_result.stdout
+        assert "editorial-artifacts" in status_result.stdout
         assert not any(workspace_root.iterdir())
     finally:
         stop_result = runner.invoke(app, ["stop", "--config", str(config_path)])
