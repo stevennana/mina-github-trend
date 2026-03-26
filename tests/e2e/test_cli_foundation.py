@@ -127,6 +127,18 @@ def _runtime_env(
     return env
 
 
+def _installed_script_env(
+    tmp_path: Path,
+    config_path: Path,
+    *,
+    llm_base: str = "https://llm.example.com/v1",
+) -> dict[str, str]:
+    env = _runtime_env(tmp_path, config_path, llm_base=llm_base)
+    script_dir = Path(sys.executable).parent
+    env["PATH"] = f"{script_dir}{os.pathsep}{env['PATH']}"
+    return env
+
+
 def _wait_until(predicate: Callable[[], bool], *, timeout: float = 5.0) -> None:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -271,9 +283,7 @@ def test_installed_mghtrend_script_supports_foreground_smoke_with_log_file(
     init_result = runner.invoke(app, ["init", "--config", str(config_path)])
     assert init_result.exit_code == 0
 
-    env = _runtime_env(tmp_path, config_path)
-    script_dir = Path(sys.executable).parent
-    env["PATH"] = f"{script_dir}{os.pathsep}{env['PATH']}"
+    env = _installed_script_env(tmp_path, config_path)
 
     result = subprocess.run(
         [
@@ -294,6 +304,99 @@ def test_installed_mghtrend_script_supports_foreground_smoke_with_log_file(
     assert result.returncode == 0, result.stderr
     assert log_file.exists()
     assert "Bootstrap smoke completed" in log_file.read_text(encoding="utf-8")
+
+
+@pytest.mark.e2e
+def test_installed_mghtrend_script_exposes_operator_flow_for_app_style_mounts(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    app_root = tmp_path / "app"
+    config_path = app_root / "config" / "mghtrend.toml"
+    log_file = app_root / "logs" / "daemon.log"
+    pid_file = app_root / "runtime" / "mghtrend.pid"
+    _set_env(monkeypatch, app_root, config_path)
+
+    init_result = runner.invoke(app, ["init", "--config", str(config_path)])
+    assert init_result.exit_code == 0
+
+    settings = load_settings(config_path)
+    env = _installed_script_env(app_root, config_path)
+
+    doctor_result = subprocess.run(
+        ["mghtrend", "doctor", "--config", str(config_path)],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    compact_doctor = _compact_output(doctor_result.stdout)
+    assert doctor_result.returncode == 0, doctor_result.stderr
+    assert "Doctor summary" in doctor_result.stdout
+    assert str(config_path) in compact_doctor
+    assert str(settings.database_path) in compact_doctor
+    assert str(settings.socket_path) in compact_doctor
+    assert str(settings.pid_file) in compact_doctor
+
+    process = subprocess.Popen(
+        [
+            "mghtrend",
+            "run",
+            "--config",
+            str(config_path),
+            "--log-file",
+            str(log_file),
+        ],
+        env=env,
+        start_new_session=True,
+    )
+    try:
+        _wait_until(pid_file.exists)
+        _wait_until(
+            lambda: log_file.exists()
+            and "Daemon control endpoint ready" in log_file.read_text(encoding="utf-8")
+        )
+
+        status_result = subprocess.run(
+            ["mghtrend", "status", "--config", str(config_path)],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert status_result.returncode == 0, status_result.stderr
+        assert "Daemon status" in status_result.stdout
+        assert "idle" in status_result.stdout
+
+        logs_result = subprocess.run(
+            ["mghtrend", "logs", "--config", str(config_path)],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        compact_logs = _compact_output(logs_result.stdout)
+        assert logs_result.returncode == 0, logs_result.stderr
+        assert str(log_file) in compact_logs
+        assert "Daemon control endpoint ready" in logs_result.stdout
+
+        stop_result = subprocess.run(
+            ["mghtrend", "stop", "--config", str(config_path)],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert stop_result.returncode == 0, stop_result.stderr
+        assert "Daemon stopped" in stop_result.stdout
+        _wait_until(lambda: process.poll() is not None)
+    finally:
+        if process.poll() is None:
+            os.killpg(process.pid, signal.SIGTERM)
+            _wait_until(lambda: process.poll() is not None)
+
+    assert process.returncode == 0
+    assert not pid_file.exists()
 
 
 @pytest.mark.e2e

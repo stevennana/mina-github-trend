@@ -42,8 +42,8 @@ Required commands for this task:
 - make worker-smoke
 
 Previous known gaps from the last evaluation:
-- Exit criterion 1 is not satisfied in substance: there is no end-to-end proof here that the container can start with the mounted volumes and expose the same daemon CLI surface inside the running container.
-- Exit criterion 2 is not satisfied: the operator docs claim bare `mghtrend` commands work via `docker compose exec app mghtrend ...`, but the image only clearly supports `uv run mghtrend ...`; the Dockerfile does not add the project virtualenv to `PATH`.
+- Run and confirm a live Docker/Compose cycle against the actual image and mounted host volumes: `docker compose build app`, `docker compose up -d app`, `docker compose exec app mghtrend status --config /app/config/mghtrend.toml`, `docker compose exec app mghtrend logs --config /app/config/mghtrend.toml`, and `docker compose exec app mghtrend stop --config /app/config/mghtrend.toml`.
+- Produce direct evidence that the containerized path keeps `doctor`, logged foreground runtime behavior, and the control-plane CLI meaningful inside the container rather than only on the host/test runner.
 
 
 
