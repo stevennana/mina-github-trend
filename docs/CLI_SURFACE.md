@@ -32,7 +32,7 @@ Describe the operator-facing command surface of mina-github-trend so an agent ca
 
 ### Inspection
 - `current`: show the current in-progress step and selected repository, if any
-- `history`: show recent run history or repository-specific history
+- `history`: show recent run history or repository-specific history, including retained note paths and final errors for operator audit/troubleshooting
 - `logs`: print or follow daemon logs with filters for run id, repository, and level
 
 ## Primary Flows
@@ -53,10 +53,11 @@ Describe the operator-facing command surface of mina-github-trend so an agent ca
 1. operator checks `mghtrend status` or `mghtrend current`
 2. operator tails `mghtrend logs --follow` when needed
 3. operator runs `mghtrend trigger --dry-run` to inspect output without remote publication
-4. after a forced kill or crash, `status` and `current` reconcile stale runtime state instead of showing a phantom running daemon
-5. the next `mghtrend start` repairs stale runtime files and removes stale workspaces before resuming service
-6. operator uses `mghtrend cleanup` for manual hygiene when needed, even though startup repair handles the normal stale-runtime path
-7. cleanup and startup repair only remove managed run workspaces; unrelated directories under the configured workspace root are preserved
+4. operator uses `mghtrend history` to find the retained `note.md` path for successful editorial runs or the final retained-artifact failure metadata path for failed editorial validation
+5. after a forced kill or crash, `status` and `current` reconcile stale runtime state instead of showing a phantom running daemon
+6. the next `mghtrend start` repairs stale runtime files and removes stale workspaces before resuming service
+7. operator uses `mghtrend cleanup` for manual hygiene when needed, even though startup repair handles the normal stale-runtime path
+8. cleanup and startup repair only remove managed run workspaces; unrelated directories under the configured workspace root are preserved
 
 ## CLI Rules
 - default output is human-readable Rich output, but commands should degrade cleanly in non-TTY environments
@@ -71,6 +72,7 @@ Describe the operator-facing command surface of mina-github-trend so an agent ca
 - if the daemon disappears without a graceful shutdown, operator inspection commands surface recovered stale state and the next startup performs runtime/workspace repair automatically
 - real runs create private Minakeep notes by default; a later override path may publish immediately
 - note artifacts are retained locally for both dry-runs and real runs to support audit and troubleshooting
+- when editorial generation fails after prompt capture, the retained artifact directory still keeps `retained-artifact.json` with the failure stage and error so operators can inspect the partial run without opening SQLite
 - Docker and host installs should expose the same CLI commands and config semantics
 
 ## CLI Non-Goals for v1

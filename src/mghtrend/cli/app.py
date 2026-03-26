@@ -434,6 +434,8 @@ def history(
     table.add_column("Status")
     table.add_column("Started")
     table.add_column("Repo")
+    table.add_column("Retained Note", overflow="fold")
+    table.add_column("Final Error", overflow="fold")
     for row in rows:
         table.add_row(
             row.run_id,
@@ -441,8 +443,15 @@ def history(
             row.status,
             row.started_at,
             row.selected_repo or "-",
+            row.note_path or "-",
+            row.error_message or "-",
         )
     console.print(table)
+    for row in rows:
+        if row.note_path is not None:
+            console.print(f"{row.run_id} retained note: {row.note_path}")
+        if row.error_message is not None:
+            console.print(f"{row.run_id} final error: {row.error_message}")
 
 
 @app.command()

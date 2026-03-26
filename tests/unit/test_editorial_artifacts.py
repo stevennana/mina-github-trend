@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from mghtrend.application.editorial import EditorialArtifactService
 from mghtrend.config import load_settings
 from mghtrend.domain.discovery import TrendingCandidate
@@ -74,6 +76,27 @@ class FakeLlmClient:
             "title": "Fixture Repo Turns Trending Evidence Into Operator Notes",
             "markdown_body": _build_valid_markdown_body("https://github.com/owner/example"),
         }
+
+
+class InvalidNoteLlmClient(FakeLlmClient):
+    def request_json(
+        self,
+        *,
+        system_prompt: str,
+        user_prompt: str,
+    ) -> dict[str, Any]:
+        response = super().request_json(system_prompt=system_prompt, user_prompt=user_prompt)
+        if len(self.requests) == 2:
+            return {
+                "title": "Fixture Repo Produces Invalid Editorial Output",
+                "markdown_body": (
+                    "Source repository: [owner/fixture](https://github.com/owner/example)\n\n"
+                    "## What It Does\n\nToo short.\n\n"
+                    "## Evidence\n\nStill too short.\n\n"
+                    "## Why It Matters\n\nMissing the disclaimer on purpose.\n"
+                ),
+            }
+        return response
 
 
 def test_editorial_artifact_service_runs_structured_analysis_before_note_generation(
@@ -153,3 +176,71 @@ def test_editorial_artifact_service_runs_structured_analysis_before_note_generat
         encoding="utf-8"
     )
     assert '"llm_requested": true' in metadata_path.read_text(encoding="utf-8")
+
+
+def test_editorial_artifact_service_retains_failure_metadata_for_invalid_note_output(
+    tmp_path: Path,
+) -> None:
+    config_path = tmp_path / "config.toml"
+    config_path.write_text("", encoding="utf-8")
+    settings = load_settings(config_path)
+    settings.service.artifacts_dir = tmp_path / "artifacts"
+    service = EditorialArtifactService(settings, llm_client=InvalidNoteLlmClient())
+    candidate = TrendingCandidate(
+        full_name="owner/example",
+        repo_url="https://github.com/owner/example",
+        rank=3,
+    )
+    inspection = WorkspaceInspectionResult(
+        run_id="manual-test",
+        workspace_path=str(tmp_path / "workspaces" / "manual-test"),
+        repository_path=str(tmp_path / "workspaces" / "manual-test" / "repo"),
+        evidence=StaticRepositoryEvidence(
+            readme=TextEvidence(
+                path="README.md",
+                size_bytes=10,
+                content="# Example\n",
+            ),
+            manifests=(
+                TextEvidence(
+                    path="pyproject.toml",
+                    size_bytes=18,
+                    content="[project]\nname='x'\n",
+                ),
+            ),
+            tree_summary=("README.md", "pyproject.toml", "src/main.py"),
+            source_files=(
+                TextEvidence(
+                    path="src/main.py",
+                    size_bytes=14,
+                    content="print('x')\n",
+                ),
+            ),
+        ),
+        clone=CloneMetadata(outcome="success", duration_ms=5),
+    )
+
+    with pytest.raises(ValueError, match="AI disclaimer"):
+        service.retain_artifacts(
+            candidate,
+            inspection,
+            dry_run=True,
+            generated_at="2026-03-27T00:00:00+00:00",
+        )
+
+    artifact_dir = settings.service.artifacts_dir / inspection.run_id
+    prompt_input_path = artifact_dir / "editorial-input.json"
+    analysis_path = artifact_dir / "analysis.json"
+    note_path = artifact_dir / "note.md"
+    metadata_path = artifact_dir / "retained-artifact.json"
+    metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+
+    assert prompt_input_path.is_file()
+    assert analysis_path.is_file()
+    assert not note_path.exists()
+    assert metadata_path.is_file()
+    assert metadata["status"] == "failed"
+    assert metadata["failure_stage"] == "note-generation"
+    assert metadata["llm_requested"] is True
+    assert metadata["error_message"] == "Generated note body must include an AI disclaimer."
+    assert metadata["paths"]["analysis_path"] == str(analysis_path)

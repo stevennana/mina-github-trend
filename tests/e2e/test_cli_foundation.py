@@ -55,6 +55,10 @@ def _read_llm_fixture_requests(fixture_path: Path) -> list[dict[str, object]]:
     return requests
 
 
+def _compact_output(text: str) -> str:
+    return "".join(text.split())
+
+
 def _set_env(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
@@ -331,6 +335,7 @@ def test_trigger_with_local_repo_candidate_retains_editorial_artifacts_and_clean
         history_result = runner.invoke(app, ["history", "--config", str(config_path)])
         assert history_result.exit_code == 0
         assert "Run history" in history_result.stdout
+        compact_history = _compact_output(history_result.stdout)
 
         settings = load_settings(config_path)
         runs = SqliteStore(settings.database_path).list_runs(limit=5)
@@ -340,6 +345,7 @@ def test_trigger_with_local_repo_candidate_retains_editorial_artifacts_and_clean
         assert runs[0].selected_repo == "owner/fixture"
         assert runs[0].note_path is not None
         assert Path(runs[0].note_path).is_file()
+        assert str(Path(runs[0].note_path)) in compact_history
         assert (artifacts_dir / runs[0].run_id / "editorial-input.json").is_file()
         assert (artifacts_dir / runs[0].run_id / "analysis.json").is_file()
         assert len(_read_llm_fixture_requests(llm_fixture_path)) == 2
@@ -351,6 +357,117 @@ def test_trigger_with_local_repo_candidate_retains_editorial_artifacts_and_clean
         assert "artifact-retained" in status_result.stdout
         assert "editorial-artifacts" in status_result.stdout
         assert not any(workspace_root.iterdir())
+    finally:
+        stop_result = runner.invoke(app, ["stop", "--config", str(config_path)])
+        assert stop_result.exit_code == 0
+        _wait_until(lambda: not pid_file.exists())
+
+
+@pytest.mark.e2e
+def test_trigger_failure_surfaces_retained_artifact_metadata_in_history(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "config" / "mghtrend.toml"
+    pid_file = tmp_path / "runtime" / "mghtrend.pid"
+    candidates_file = tmp_path / "candidates.json"
+    local_repo = _create_local_git_repository(tmp_path)
+    llm_fixture_path = _write_llm_fixture(
+        tmp_path,
+        [
+            {
+                "project_summary": (
+                    "A fixture repository that reaches the note validation failure path."
+                ),
+                "project_type": "fixture repository",
+                "key_capabilities": [
+                    "returns valid structured analysis",
+                    "exposes retained failure metadata through the CLI history surface",
+                ],
+                "evidence_highlights": [
+                    {
+                        "claim": "The repository includes README and source evidence.",
+                        "evidence_paths": ["README.md", "src/main.py"],
+                    }
+                ],
+                "risks_or_unknowns": [
+                    "The second LLM response is intentionally invalid to exercise troubleshooting."
+                ],
+            },
+            {
+                "title": "Fixture Repo Produces Invalid Editorial Output",
+                "markdown_body": (
+                    "Source repository: [owner/fixture]"
+                    f"({local_repo.as_uri()})\n\n"
+                    "## What It Does\n\nToo short.\n\n"
+                    "## Evidence\n\nStill too short.\n\n"
+                    "## Why It Matters\n\nMissing the disclaimer on purpose.\n"
+                ),
+            },
+        ],
+    )
+    _set_env(monkeypatch, tmp_path, config_path, llm_base=llm_fixture_path.as_uri())
+
+    init_result = runner.invoke(app, ["init", "--config", str(config_path)])
+    assert init_result.exit_code == 0
+    candidates_file.write_text(
+        json.dumps(
+            [
+                {
+                    "full_name": "owner/fixture",
+                    "repo_url": local_repo.as_uri(),
+                    "rank": 1,
+                },
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    try:
+        start_result = runner.invoke(app, ["start", "--config", str(config_path)])
+        assert start_result.exit_code == 0
+        _wait_until(pid_file.exists)
+
+        trigger_result = runner.invoke(
+            app,
+            [
+                "trigger",
+                "--config",
+                str(config_path),
+                "--dry-run",
+                "--candidates-file",
+                str(candidates_file),
+            ],
+        )
+        assert trigger_result.exit_code == 2
+        assert (
+            _compact_output("Generated note body must include an AI disclaimer.")
+            in _compact_output(trigger_result.stdout)
+        )
+        assert _compact_output("retained-artifact.json") in _compact_output(trigger_result.stdout)
+
+        history_result = runner.invoke(app, ["history", "--config", str(config_path)])
+        assert history_result.exit_code == 0
+        assert "failed" in history_result.stdout
+        assert (
+            _compact_output("Generated note body must include an AI disclaimer.")
+            in _compact_output(history_result.stdout)
+        )
+        assert _compact_output("retained-artifact.json") in _compact_output(history_result.stdout)
+
+        settings = load_settings(config_path)
+        runs = SqliteStore(settings.database_path).list_runs(limit=5)
+        assert len(runs) == 1
+        assert runs[0].status == "failed"
+        assert runs[0].note_path is None
+        assert runs[0].error_message is not None
+        assert "retained-artifact.json" in runs[0].error_message
+
+        metadata_path = settings.service.artifacts_dir / runs[0].run_id / "retained-artifact.json"
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        assert metadata["status"] == "failed"
+        assert metadata["failure_stage"] == "note-generation"
+        assert metadata["error_message"] == "Generated note body must include an AI disclaimer."
     finally:
         stop_result = runner.invoke(app, ["stop", "--config", str(config_path)])
         assert stop_result.exit_code == 0

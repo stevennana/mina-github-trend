@@ -3,20 +3,17 @@ Read the following repository documents before making changes:
 - ARCHITECTURE.md
 - docs/CLI_SURFACE.md
 - docs/product-specs/editorial-generation-retained-artifacts.md
-- docs/exec-plans/active/021-editorial-generation-retained-artifacts-first-vertical-slice.md
+- docs/exec-plans/active/022-editorial-generation-retained-artifacts-acceptance-and-edge-coverage.md
 
-Current task id: 021-editorial-generation-retained-artifacts-first-vertical-slice
-Current task title: Editorial generation and retained artifacts: First Vertical Slice
+Current task id: 022-editorial-generation-retained-artifacts-acceptance-and-edge-coverage
+Current task title: Editorial generation and retained artifacts: Acceptance And Edge Coverage
 
 Objective:
-Implement the first promotion-ready editorial generation and retained artifacts slice.
+Close the remaining editorial generation and retained artifacts acceptance, edge-case, and coverage gaps.
 
 Scope:
-- call the OpenAI-compatible endpoint using env-provided `LLM_BASE`, `TOKEN`, and `MODEL`
-- perform structured repository analysis before final note generation
-- generate a title and a 600-1200 word Markdown body with source link and AI disclaimer
-- validate note length and required fields before publication
-- persist retained note artifacts locally for dry-runs and real runs
+- close the remaining acceptance and edge-case gaps for editorial generation and retained artifacts
+- make the remaining editorial generation and retained artifacts acceptance criteria and edge handling explicit in implementation and docs
 
 Out of scope:
 - unrelated feature fronts
@@ -24,14 +21,14 @@ Out of scope:
 - other planned editorial generation and retained artifacts slices outside this task
 
 Exit criteria:
-1. LLM requests are driven by structured evidence rather than raw repo dumps
-2. generated Markdown stays semi-structured, evidence-based, and non-empty
-3. The task's required checks pass.
+1. artifact retention supports operator audit and troubleshooting flows
+2. The task's required checks pass.
 
 Required checks:
 - make verify
 
 Evaluator notes:
+Promote only when the remaining acceptance and edge-case gaps for editorial generation and retained artifacts are closed in substance.
 Promote only when the editorial generation and retained artifacts behavior works end-to-end in substance.
 
 Required repository artifacts for this task:
@@ -41,9 +38,7 @@ Required commands for this task:
 - make verify
 
 Previous known gaps from the last evaluation:
-- Wire the editorial generation and retained-artifacts stage into the substantive trigger path instead of limiting it to injected local candidates; selected repositories from the normal GitHub Trending flow should be able to reach inspection and editorial retention.
-- Add end-to-end coverage that proves a mocked GitHub Trending selection proceeds through workspace inspection, structured analysis, note generation, validation, and retained artifact persistence, rather than stopping at `selected`.
-- Remove or justify the current gating that skips inspection/editorial for injected non-local repository URLs; as written, even `--candidates-file` only reaches the new feature for local repos.
+- none
 
 
 

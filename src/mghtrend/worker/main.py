@@ -316,6 +316,11 @@ def _run_discovery_selection(
         )
     except Exception as exc:  # pragma: no cover - defensive
         error_message = str(exc)
+        retention_metadata_path = settings.service.artifacts_dir / run_id / "retained-artifact.json"
+        if retention_metadata_path.is_file():
+            error_message = (
+                f"{error_message} (retained artifact metadata: {retention_metadata_path})"
+            )
         store.append_run(
             RunRecord(
                 run_id=run_id,

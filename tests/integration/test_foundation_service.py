@@ -1145,3 +1145,114 @@ def test_worker_trigger_returns_failed_run_and_logs_fetch_metadata_when_parsing_
     assert snapshot.current_step == "discovery-selection"
     assert snapshot.last_run_status == "failed"
     assert "status=200" in caplog.text
+
+
+@pytest.mark.integration
+def test_worker_trigger_retains_failure_metadata_when_note_validation_breaks(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "config.toml"
+    config_path.write_text("", encoding="utf-8")
+    local_repo = _create_local_git_repository(tmp_path)
+    llm_fixture_path = _write_llm_fixture(
+        tmp_path,
+        [
+            {
+                "project_summary": "A fixture repository that reaches editorial note validation.",
+                "project_type": "fixture repository",
+                "key_capabilities": [
+                    "produces valid structured analysis",
+                    "lets tests prove retained failure metadata for troubleshooting",
+                ],
+                "evidence_highlights": [
+                    {
+                        "claim": "The fixture includes README and source evidence for analysis.",
+                        "evidence_paths": ["README.md", "src/main.py"],
+                    }
+                ],
+                "risks_or_unknowns": [
+                    "The fixture intentionally returns an invalid note body in the second LLM step."
+                ],
+            },
+            {
+                "title": "Fixture Repo Produces Invalid Editorial Output",
+                "markdown_body": (
+                    "Source repository: [owner/fixture]"
+                    f"({local_repo.as_uri()})\n\n"
+                    "## What It Does\n\nToo short.\n\n"
+                    "## Evidence\n\nStill too short.\n\n"
+                    "## Why It Matters\n\nMissing the disclaimer on purpose.\n"
+                ),
+            },
+        ],
+    )
+    monkeypatch.setenv("LLM_BASE", llm_fixture_path.as_uri())
+    monkeypatch.setenv("TOKEN", "secret-token")
+    monkeypatch.setenv("MODEL", "gpt-test")
+    monkeypatch.setenv("SITE_URL", "https://notes.example.com")
+    monkeypatch.setenv("API_KEY", "secret-key")
+
+    settings = load_settings(config_path)
+    settings.service.data_dir = tmp_path / "data"
+    settings.service.workspace_root = tmp_path / "workspaces"
+    settings.service.artifacts_dir = tmp_path / "artifacts"
+    store = SqliteStore(settings.database_path)
+    discovery_service = DiscoverySelectionService(store)
+    snapshot = RuntimeSnapshot(
+        status="idle",
+        current_step="discovery-selection",
+        message="ready",
+    )
+    store.save_snapshot(snapshot)
+
+    def update_snapshot(**changes: object) -> RuntimeSnapshot:
+        nonlocal snapshot
+        payload = snapshot.to_dict()
+        payload.update(changes)
+        snapshot = RuntimeSnapshot.from_dict(payload)
+        store.save_snapshot(snapshot)
+        return snapshot
+
+    response = _run_discovery_selection(
+        {
+            "command": "trigger",
+            "dry_run": True,
+            "candidates": [
+                {
+                    "full_name": "owner/fixture",
+                    "repo_url": local_repo.as_uri(),
+                    "rank": 1,
+                }
+            ],
+        },
+        settings=settings,
+        store=store,
+        discovery_service=discovery_service,
+        update_snapshot=update_snapshot,
+    )
+    runs = store.list_runs(limit=5)
+    artifact_dir = settings.service.artifacts_dir / runs[0].run_id
+    metadata_path = artifact_dir / "retained-artifact.json"
+    metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+
+    assert response["ok"] is False
+    assert "Generated note body must include an AI disclaimer." in str(response["message"])
+    assert str(metadata_path) in str(response["message"])
+    assert len(runs) == 1
+    assert runs[0].status == "failed"
+    assert runs[0].selected_repo == "owner/fixture"
+    assert runs[0].note_path is None
+    assert runs[0].error_message is not None
+    assert str(metadata_path) in runs[0].error_message
+    assert (artifact_dir / "editorial-input.json").is_file()
+    assert (artifact_dir / "analysis.json").is_file()
+    assert not (artifact_dir / "note.md").exists()
+    assert metadata["status"] == "failed"
+    assert metadata["failure_stage"] == "note-generation"
+    assert metadata["error_message"] == "Generated note body must include an AI disclaimer."
+    assert snapshot.status == "idle"
+    assert snapshot.current_step == "editorial-artifacts"
+    assert snapshot.last_run_status == "failed"
+    assert snapshot.last_error is not None
+    assert str(metadata_path) in snapshot.last_error

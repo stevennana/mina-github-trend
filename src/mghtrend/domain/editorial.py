@@ -90,6 +90,9 @@ class RetainedEditorialArtifact:
     dry_run: bool
     llm_requested: bool
     paths: RetainedArtifactPaths
+    status: str = "retained"
+    failure_stage: str | None = None
+    error_message: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -99,6 +102,9 @@ class RetainedEditorialArtifact:
             "dry_run": self.dry_run,
             "llm_requested": self.llm_requested,
             "paths": self.paths.to_dict(),
+            "status": self.status,
+            "failure_stage": self.failure_stage,
+            "error_message": self.error_message,
         }
 
 

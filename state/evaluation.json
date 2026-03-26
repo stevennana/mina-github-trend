@@ -1,16 +1,16 @@
 {
-  "checked_at": "2026-03-26T18:33:31.702Z",
-  "task_id": "021-editorial-generation-retained-artifacts-first-vertical-slice",
+  "checked_at": "2026-03-26T18:46:59.740Z",
+  "task_id": "022-editorial-generation-retained-artifacts-acceptance-and-edge-coverage",
   "status": "done",
   "promotion_eligible": true,
   "deterministic": {
-    "checked_at": "2026-03-26T18:30:37.217Z",
-    "task_id": "021-editorial-generation-retained-artifacts-first-vertical-slice",
+    "checked_at": "2026-03-26T18:44:45.792Z",
+    "task_id": "022-editorial-generation-retained-artifacts-acceptance-and-edge-coverage",
     "commands": [
       {
         "command": "make verify",
         "ok": true,
-        "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 23 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 15 items\n\ntests/unit/test_config.py .                                              [  6%]\ntests/unit/test_discovery_selection.py ........                          [ 60%]\ntests/unit/test_editorial_artifacts.py .                                 [ 66%]\ntests/unit/test_workspace_inspection.py .....                            [100%]\n\n============================== 15 passed in 0.08s ==============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 16 items\n\ntests/integration/test_foundation_service.py ................            [100%]\n\n============================== 16 passed in 0.55s ==============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 9 items\n\ntests/e2e/test_cli_foundation.py .........                               [100%]\n\n============================== 9 passed in 35.97s ==============================\n"
+        "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 23 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 16 items\n\ntests/unit/test_config.py .                                              [  6%]\ntests/unit/test_discovery_selection.py ........                          [ 56%]\ntests/unit/test_editorial_artifacts.py ..                                [ 68%]\ntests/unit/test_workspace_inspection.py .....                            [100%]\n\n============================== 16 passed in 0.07s ==============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 17 items\n\ntests/integration/test_foundation_service.py .................           [100%]\n\n============================== 17 passed in 0.63s ==============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 10 items\n\ntests/e2e/test_cli_foundation.py ..........                              [100%]\n\n============================= 10 passed in 40.70s ==============================\n"
       }
     ],
     "missing_files": [],
@@ -19,15 +19,14 @@
   "llm": {
     "decision": "done",
     "recommend_promotion": true,
-    "confidence": 0.92,
-    "summary": "Task 021 is promotion-ready. The current implementation drives selected repositories through workspace inspection into a two-step editorial flow: structured evidence is sent first for analysis, then the generated structured analysis is used for note drafting instead of sending raw repo dumps directly to the final note prompt. The note path validates non-empty required fields, the 600-1200 word body constraint, required section headings, source link, and AI disclaimer before artifact retention. Retained artifacts include `editorial-input.json`, `analysis.json`, `note.md`, and retained-artifact metadata for both dry-run and non-dry-run code paths. Integration and CLI E2E coverage substantively exercise the end-to-end slice, including normal mocked trending discovery without injected candidates, and the provided `make verify` check passed.",
+    "confidence": 0.9,
+    "summary": "Inspection supports promotion. The implementation now retains explicit failure metadata in `retained-artifact.json` when editorial generation fails after prompt capture, propagates that metadata path into persisted final errors, and exposes retained note paths plus final errors through `mghtrend history` for operator audit/troubleshooting. The unit, integration, and CLI E2E coverage substantively prove both the successful retained-note path and the failed-note-validation retained-metadata path, and the provided `make verify` check passed.",
     "satisfied_exit_criteria": [
-      "LLM requests are driven by structured repository evidence, with a separate structured-analysis step before final note generation.",
-      "Generated Markdown is validated for required fields, section structure, source link, AI disclaimer, and 600-1200 word length before retention/publication handoff.",
-      "The task's required check `make verify` passed, and the inspected tests cover the editorial retention flow end to end in substance."
+      "Artifact retention supports operator audit and troubleshooting flows in substance: successful runs expose retained note paths via CLI history, and failed editorial validation preserves operator-readable retained metadata with the path surfaced through final-error history output.",
+      "The task's required check, `make verify`, passed according to the deterministic check summary."
     ],
     "missing_requirements": [],
     "human_review_triggers": []
   },
-  "summary": "Task 021 is promotion-ready. The current implementation drives selected repositories through workspace inspection into a two-step editorial flow: structured evidence is sent first for analysis, then the generated structured analysis is used for note drafting instead of sending raw repo dumps directly to the final note prompt. The note path validates non-empty required fields, the 600-1200 word body constraint, required section headings, source link, and AI disclaimer before artifact retention. Retained artifacts include `editorial-input.json`, `analysis.json`, `note.md`, and retained-artifact metadata for both dry-run and non-dry-run code paths. Integration and CLI E2E coverage substantively exercise the end-to-end slice, including normal mocked trending discovery without injected candidates, and the provided `make verify` check passed."
+  "summary": "Inspection supports promotion. The implementation now retains explicit failure metadata in `retained-artifact.json` when editorial generation fails after prompt capture, propagates that metadata path into persisted final errors, and exposes retained note paths plus final errors through `mghtrend history` for operator audit/troubleshooting. The unit, integration, and CLI E2E coverage substantively prove both the successful retained-note path and the failed-note-validation retained-metadata path, and the provided `make verify` check passed."
 }

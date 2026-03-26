@@ -237,6 +237,16 @@ def _render_note(note: GeneratedEditorialNote) -> str:
     return f"# {note.title}\n\n{note.markdown_body.rstrip()}\n"
 
 
+def _retained_paths(artifact_dir: Path) -> RetainedArtifactPaths:
+    return RetainedArtifactPaths(
+        artifact_dir=str(artifact_dir),
+        prompt_input_path=str(artifact_dir / "editorial-input.json"),
+        analysis_path=str(artifact_dir / "analysis.json"),
+        note_path=str(artifact_dir / "note.md"),
+        metadata_path=str(artifact_dir / "retained-artifact.json"),
+    )
+
+
 class EditorialArtifactService:
     def __init__(
         self,
@@ -257,6 +267,7 @@ class EditorialArtifactService:
     ) -> EditorialRetentionResult:
         artifact_dir = self.settings.service.artifacts_dir / inspection.run_id
         artifact_dir.mkdir(parents=True, exist_ok=True)
+        paths = _retained_paths(artifact_dir)
 
         prompt_input = EditorialPromptInput(
             run_id=inspection.run_id,
@@ -267,44 +278,58 @@ class EditorialArtifactService:
             post_language=self.settings.analysis.post_language,
             evidence=inspection.evidence,
         )
-        prompt_input_path = artifact_dir / "editorial-input.json"
-        analysis_path = artifact_dir / "analysis.json"
-        note_path = artifact_dir / "note.md"
-        metadata_path = artifact_dir / "retained-artifact.json"
+        analysis: StructuredEditorialAnalysis | None = None
+        note: GeneratedEditorialNote | None = None
+        llm_requested = False
+        stage = "prompt-input"
 
-        _dump_json(prompt_input_path, prompt_input.to_dict())
+        _dump_json(Path(paths.prompt_input_path), prompt_input.to_dict())
 
-        analysis_payload = _build_analysis_payload(prompt_input)
-        raw_analysis = self.llm_client.request_json(
-            system_prompt=_analysis_system_prompt(prompt_input.post_language),
-            user_prompt=json.dumps(analysis_payload, indent=2, ensure_ascii=False),
-        )
-        analysis = _parse_analysis(_coerce_payload(raw_analysis))
-        _dump_json(analysis_path, analysis.to_dict())
+        try:
+            stage = "analysis"
+            analysis_payload = _build_analysis_payload(prompt_input)
+            raw_analysis = self.llm_client.request_json(
+                system_prompt=_analysis_system_prompt(prompt_input.post_language),
+                user_prompt=json.dumps(analysis_payload, indent=2, ensure_ascii=False),
+            )
+            llm_requested = True
+            analysis = _parse_analysis(_coerce_payload(raw_analysis))
+            _dump_json(Path(paths.analysis_path), analysis.to_dict())
 
-        note_payload = _build_note_payload(candidate, prompt_input, analysis)
-        raw_note = self.llm_client.request_json(
-            system_prompt=_note_system_prompt(prompt_input.post_language),
-            user_prompt=json.dumps(note_payload, indent=2, ensure_ascii=False),
-        )
-        note = _parse_note(_coerce_payload(raw_note), repo_url=candidate.repo_url)
-        note_path.write_text(_render_note(note), encoding="utf-8")
+            stage = "note-generation"
+            note_payload = _build_note_payload(candidate, prompt_input, analysis)
+            raw_note = self.llm_client.request_json(
+                system_prompt=_note_system_prompt(prompt_input.post_language),
+                user_prompt=json.dumps(note_payload, indent=2, ensure_ascii=False),
+            )
+            note = _parse_note(_coerce_payload(raw_note), repo_url=candidate.repo_url)
+            Path(paths.note_path).write_text(_render_note(note), encoding="utf-8")
+        except Exception as exc:
+            failure_artifact = RetainedEditorialArtifact(
+                run_id=inspection.run_id,
+                repository_full_name=candidate.full_name,
+                generated_at=generated_at,
+                dry_run=dry_run,
+                llm_requested=llm_requested,
+                paths=paths,
+                status="failed",
+                failure_stage=stage,
+                error_message=str(exc),
+            )
+            _dump_json(Path(paths.metadata_path), failure_artifact.to_dict())
+            raise
 
+        assert analysis is not None
+        assert note is not None
         retained_artifact = RetainedEditorialArtifact(
             run_id=inspection.run_id,
             repository_full_name=candidate.full_name,
             generated_at=generated_at,
             dry_run=dry_run,
             llm_requested=True,
-            paths=RetainedArtifactPaths(
-                artifact_dir=str(artifact_dir),
-                prompt_input_path=str(prompt_input_path),
-                analysis_path=str(analysis_path),
-                note_path=str(note_path),
-                metadata_path=str(metadata_path),
-            ),
+            paths=paths,
         )
-        _dump_json(metadata_path, retained_artifact.to_dict())
+        _dump_json(Path(paths.metadata_path), retained_artifact.to_dict())
         return EditorialRetentionResult(
             prompt_input=prompt_input,
             analysis=analysis,

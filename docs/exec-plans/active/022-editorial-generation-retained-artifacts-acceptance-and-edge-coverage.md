@@ -5,7 +5,7 @@
   "id": "022-editorial-generation-retained-artifacts-acceptance-and-edge-coverage",
   "title": "Editorial generation and retained artifacts: Acceptance And Edge Coverage",
   "order": 22,
-  "status": "queued",
+  "status": "active",
   "next_task_on_success": "023-minakeep-publishing-run-history-foundation",
   "prompt_docs": [
     "AGENTS.md",
@@ -61,3 +61,6 @@ Promote only when the editorial generation and retained artifacts behavior works
 
 - Start here. Append timestamped progress notes as work lands.
 - Note when existing partial implementations were found and reused instead of replaced.
+- 2026-03-26T18:33:31.961Z: restored as current task after 021-editorial-generation-retained-artifacts-first-vertical-slice promotion.
+- 2026-03-27T03:41:50+0900: reused the existing editorial retention service, worker trigger path, SQLite run history, and CLI history surface instead of replacing them; added retained failure metadata with explicit stage/error capture so invalid editorial output still leaves operator-auditable artifacts in `retained-artifact.json`.
+- 2026-03-27T03:41:50+0900: extended unit, integration, and daemon-backed CLI E2E coverage to prove successful runs surface retained note paths through `history` and failed editorial validation preserves inspectable artifact metadata plus final-error context for troubleshooting.

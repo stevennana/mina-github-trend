@@ -1,1 +1,1 @@
-021-editorial-generation-retained-artifacts-first-vertical-slice
+022-editorial-generation-retained-artifacts-acceptance-and-edge-coverage

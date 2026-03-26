@@ -5,7 +5,7 @@
   "id": "021-editorial-generation-retained-artifacts-first-vertical-slice",
   "title": "Editorial generation and retained artifacts: First Vertical Slice",
   "order": 21,
-  "status": "active",
+  "status": "completed",
   "next_task_on_success": "022-editorial-generation-retained-artifacts-acceptance-and-edge-coverage",
   "prompt_docs": [
     "AGENTS.md",
@@ -20,7 +20,8 @@
   "human_review_triggers": [
     "The task broadens into unrelated feature work.",
     "The deterministic checks do not actually prove the claimed behavior."
-  ]
+  ],
+  "completed_at": "2026-03-26T18:33:31.961Z"
 }
 ```
 
@@ -65,3 +66,4 @@ Promote only when the editorial generation and retained artifacts behavior works
 - 2026-03-26T18:11:07Z: added deterministic unit, integration, and CLI E2E coverage for the editorial vertical slice, including proof that note generation is driven by structured evidence and analysis rather than direct raw repo dumps.
 - 2026-03-27T03:25:18+09:00: removed the worker's injected-local-only inspection gate so the normal GitHub Trending trigger path now continues from ranked selection into workspace inspection, structured analysis, validated note generation, and retained-artifact persistence instead of stopping at `selected`.
 - 2026-03-27T03:25:18+09:00: extended deterministic parser, integration, and daemon-backed CLI E2E coverage to prove mocked trending selections can use local file-backed repositories end-to-end through inspection, structured editorial generation, note validation, retained artifact persistence, and persisted retry-cooldown fallback selection.
+- 2026-03-26T18:33:31.961Z: automatically promoted after deterministic checks and evaluator approval.
