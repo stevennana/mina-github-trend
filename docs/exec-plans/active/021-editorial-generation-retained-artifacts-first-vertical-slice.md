@@ -5,7 +5,7 @@
   "id": "021-editorial-generation-retained-artifacts-first-vertical-slice",
   "title": "Editorial generation and retained artifacts: First Vertical Slice",
   "order": 21,
-  "status": "queued",
+  "status": "active",
   "next_task_on_success": "022-editorial-generation-retained-artifacts-acceptance-and-edge-coverage",
   "prompt_docs": [
     "AGENTS.md",
@@ -60,3 +60,6 @@ Promote only when the editorial generation and retained artifacts behavior works
 
 - Start here. Append timestamped progress notes as work lands.
 - Note when existing partial implementations were found and reused instead of replaced.
+- 2026-03-26T17:56:46.816Z: restored as current task after 020-editorial-generation-retained-artifacts-foundation promotion.
+- 2026-03-26T18:11:07Z: reused the existing discovery -> workspace inspection -> editorial retention path instead of replacing it, and upgraded the editorial service from scaffold-only retention to a two-step LLM flow with structured repository analysis, validated Markdown note generation, and retained `analysis.json` artifacts.
+- 2026-03-26T18:11:07Z: added deterministic unit, integration, and CLI E2E coverage for the editorial vertical slice, including proof that note generation is driven by structured evidence and analysis rather than direct raw repo dumps.

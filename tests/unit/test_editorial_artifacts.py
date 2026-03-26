@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
+from typing import Any
 
 from mghtrend.application.editorial import EditorialArtifactService
 from mghtrend.config import load_settings
@@ -13,12 +15,76 @@ from mghtrend.domain.workspace import (
 )
 
 
-def test_editorial_artifact_service_writes_foundation_note_and_prompt_input(tmp_path: Path) -> None:
+def _build_valid_markdown_body(source_url: str) -> str:
+    repeated = "This repository shows static implementation evidence across the inspected files."
+    section_words = " ".join([repeated] * 28)
+    return (
+        "> AI disclaimer: This note was generated from static repository evidence and should "
+        "be reviewed by an operator before publication.\n\n"
+        f"Source repository: [owner/fixture]({source_url})\n\n"
+        "## What It Does\n\n"
+        f"{section_words}\n\n"
+        "## Evidence\n\n"
+        f"{section_words}\n\n"
+        "## Why It Matters\n\n"
+        f"{section_words}\n"
+    )
+
+
+class FakeLlmClient:
+    def __init__(self) -> None:
+        self.requests: list[dict[str, str]] = []
+
+    def request_json(
+        self,
+        *,
+        system_prompt: str,
+        user_prompt: str,
+    ) -> dict[str, Any]:
+        self.requests.append(
+            {
+                "system_prompt": system_prompt,
+                "user_prompt": user_prompt,
+            }
+        )
+        if len(self.requests) == 1:
+            return {
+                "project_summary": (
+                    "A static Python CLI for turning trending repositories into notes."
+                ),
+                "project_type": "operator-facing CLI daemon",
+                "key_capabilities": [
+                    "collects repository evidence without executing project code",
+                    "retains operator-auditable artifacts for each run",
+                ],
+                "evidence_highlights": [
+                    {
+                        "claim": "The repository is centered on CLI execution.",
+                        "evidence_paths": ["README.md", "src/main.py"],
+                    }
+                ],
+                "risks_or_unknowns": [
+                    (
+                        "The retained evidence does not prove runtime behavior beyond the "
+                        "inspected files."
+                    )
+                ],
+            }
+        return {
+            "title": "Fixture Repo Turns Trending Evidence Into Operator Notes",
+            "markdown_body": _build_valid_markdown_body("https://github.com/owner/example"),
+        }
+
+
+def test_editorial_artifact_service_runs_structured_analysis_before_note_generation(
+    tmp_path: Path,
+) -> None:
     config_path = tmp_path / "config.toml"
     config_path.write_text("", encoding="utf-8")
     settings = load_settings(config_path)
     settings.service.artifacts_dir = tmp_path / "artifacts"
-    service = EditorialArtifactService(settings)
+    llm_client = FakeLlmClient()
+    service = EditorialArtifactService(settings, llm_client=llm_client)
     candidate = TrendingCandidate(
         full_name="owner/example",
         repo_url="https://github.com/owner/example",
@@ -62,15 +128,28 @@ def test_editorial_artifact_service_writes_foundation_note_and_prompt_input(tmp_
 
     note_path = Path(retained.retained_artifact.paths.note_path)
     prompt_input_path = Path(retained.retained_artifact.paths.prompt_input_path)
+    analysis_path = Path(retained.retained_artifact.paths.analysis_path)
     metadata_path = Path(retained.retained_artifact.paths.metadata_path)
+
+    assert len(llm_client.requests) == 2
+    first_payload = json.loads(llm_client.requests[0]["user_prompt"])
+    second_payload = json.loads(llm_client.requests[1]["user_prompt"])
 
     assert note_path.is_file()
     assert prompt_input_path.is_file()
+    assert analysis_path.is_file()
     assert metadata_path.is_file()
-    assert "owner/example" in note_path.read_text(encoding="utf-8")
-    assert "Source repository: https://github.com/owner/example" in note_path.read_text(
+    assert retained.retained_artifact.llm_requested is True
+    assert retained.note.body_word_count >= 600
+    assert first_payload["task"] == "analyze_repository_evidence"
+    assert first_payload["structured_evidence"]["readme"]["path"] == "README.md"
+    assert second_payload["task"] == "draft_repository_note"
+    assert "structured_analysis" in second_payload
+    assert "structured_evidence" not in second_payload
+    assert "Fixture Repo Turns Trending Evidence Into Operator Notes" in note_path.read_text(
         encoding="utf-8"
     )
-    assert "README: README.md" in note_path.read_text(encoding="utf-8")
-    assert '"post_language": "en"' in prompt_input_path.read_text(encoding="utf-8")
-    assert '"llm_requested": false' in metadata_path.read_text(encoding="utf-8")
+    assert '"project_type": "operator-facing CLI daemon"' in analysis_path.read_text(
+        encoding="utf-8"
+    )
+    assert '"llm_requested": true' in metadata_path.read_text(encoding="utf-8")

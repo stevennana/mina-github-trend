@@ -23,21 +23,64 @@ runner = CliRunner()
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 
 
-def _set_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, config_path: Path) -> None:
+def _build_valid_markdown_body(source_url: str) -> str:
+    repeated = "This repository shows static implementation evidence across the inspected files."
+    section_words = " ".join([repeated] * 28)
+    return (
+        "> AI disclaimer: This note was generated from static repository evidence and should "
+        "be reviewed by an operator before publication.\n\n"
+        f"Source repository: [owner/fixture]({source_url})\n\n"
+        "## What It Does\n\n"
+        f"{section_words}\n\n"
+        "## Evidence\n\n"
+        f"{section_words}\n\n"
+        "## Why It Matters\n\n"
+        f"{section_words}\n"
+    )
+
+
+def _write_llm_fixture(tmp_path: Path, responses: list[dict[str, object]]) -> Path:
+    fixture_path = tmp_path / "fake-llm.json"
+    fixture_path.write_text(
+        json.dumps({"responses": responses, "requests": []}, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    return fixture_path
+
+
+def _read_llm_fixture_requests(fixture_path: Path) -> list[dict[str, object]]:
+    payload = json.loads(fixture_path.read_text(encoding="utf-8"))
+    requests = payload.get("requests")
+    assert isinstance(requests, list)
+    return requests
+
+
+def _set_env(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    config_path: Path,
+    *,
+    llm_base: str = "https://llm.example.com/v1",
+) -> None:
     monkeypatch.setenv("MGHTREND_CONFIG", str(config_path))
     monkeypatch.setenv("MGHTREND_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("MGHTREND_LOGS_DIR", str(tmp_path / "logs"))
     monkeypatch.setenv("MGHTREND_RUNTIME_DIR", str(tmp_path / "runtime"))
     monkeypatch.setenv("MGHTREND_ARTIFACTS_DIR", str(tmp_path / "artifacts"))
     monkeypatch.setenv("MGHTREND_WORKSPACE_ROOT", str(tmp_path / "workspaces"))
-    monkeypatch.setenv("LLM_BASE", "https://llm.example.com/v1")
+    monkeypatch.setenv("LLM_BASE", llm_base)
     monkeypatch.setenv("TOKEN", "secret-token")
     monkeypatch.setenv("MODEL", "gpt-test")
     monkeypatch.setenv("SITE_URL", "https://notes.example.com")
     monkeypatch.setenv("API_KEY", "secret-key")
 
 
-def _runtime_env(tmp_path: Path, config_path: Path) -> dict[str, str]:
+def _runtime_env(
+    tmp_path: Path,
+    config_path: Path,
+    *,
+    llm_base: str = "https://llm.example.com/v1",
+) -> dict[str, str]:
     env = os.environ.copy()
     env.update(
         {
@@ -47,7 +90,7 @@ def _runtime_env(tmp_path: Path, config_path: Path) -> dict[str, str]:
             "MGHTREND_RUNTIME_DIR": str(tmp_path / "runtime"),
             "MGHTREND_ARTIFACTS_DIR": str(tmp_path / "artifacts"),
             "MGHTREND_WORKSPACE_ROOT": str(tmp_path / "workspaces"),
-            "LLM_BASE": "https://llm.example.com/v1",
+            "LLM_BASE": llm_base,
             "TOKEN": "secret-token",
             "MODEL": "gpt-test",
             "SITE_URL": "https://notes.example.com",
@@ -200,11 +243,40 @@ def test_trigger_with_local_repo_candidate_retains_editorial_artifacts_and_clean
     candidates_file = tmp_path / "candidates.json"
     artifacts_dir = tmp_path / "artifacts"
     workspace_root = tmp_path / "workspaces"
-    _set_env(monkeypatch, tmp_path, config_path)
+    local_repo = _create_local_git_repository(tmp_path)
+    llm_fixture_path = _write_llm_fixture(
+        tmp_path,
+        [
+            {
+                "project_summary": "A fixture repository that exercises editorial retention.",
+                "project_type": "fixture repository",
+                "key_capabilities": [
+                    "provides static evidence for editorial prompts",
+                    "supports deterministic CLI trigger coverage",
+                ],
+                "evidence_highlights": [
+                    {
+                        "claim": "The repository includes both README and source evidence.",
+                        "evidence_paths": ["README.md", "src/main.py"],
+                    }
+                ],
+                "risks_or_unknowns": [
+                    (
+                        "The fixture is intentionally narrow and only covers the "
+                        "retained-artifact slice."
+                    )
+                ],
+            },
+            {
+                "title": "Fixture Repo Produces Retained Editorial Artifacts",
+                "markdown_body": _build_valid_markdown_body(local_repo.as_uri()),
+            },
+        ],
+    )
+    _set_env(monkeypatch, tmp_path, config_path, llm_base=llm_fixture_path.as_uri())
 
     init_result = runner.invoke(app, ["init", "--config", str(config_path)])
     assert init_result.exit_code == 0
-    local_repo = _create_local_git_repository(tmp_path)
     candidates_file.write_text(
         json.dumps(
             [
@@ -250,6 +322,9 @@ def test_trigger_with_local_repo_candidate_retains_editorial_artifacts_and_clean
         assert runs[0].note_path is not None
         assert Path(runs[0].note_path).is_file()
         assert (artifacts_dir / runs[0].run_id / "editorial-input.json").is_file()
+        assert (artifacts_dir / runs[0].run_id / "analysis.json").is_file()
+        assert len(_read_llm_fixture_requests(llm_fixture_path)) == 2
+        assert "AI disclaimer" in Path(runs[0].note_path).read_text(encoding="utf-8")
 
         status_result = runner.invoke(app, ["status", "--config", str(config_path)])
         assert status_result.exit_code == 0

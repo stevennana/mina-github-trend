@@ -1,1 +1,1 @@
-020-editorial-generation-retained-artifacts-foundation
+021-editorial-generation-retained-artifacts-first-vertical-slice

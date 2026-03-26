@@ -3,17 +3,20 @@ Read the following repository documents before making changes:
 - ARCHITECTURE.md
 - docs/CLI_SURFACE.md
 - docs/product-specs/editorial-generation-retained-artifacts.md
-- docs/exec-plans/active/020-editorial-generation-retained-artifacts-foundation.md
+- docs/exec-plans/active/021-editorial-generation-retained-artifacts-first-vertical-slice.md
 
-Current task id: 020-editorial-generation-retained-artifacts-foundation
-Current task title: Editorial generation and retained artifacts: Foundation
+Current task id: 021-editorial-generation-retained-artifacts-first-vertical-slice
+Current task title: Editorial generation and retained artifacts: First Vertical Slice
 
 Objective:
-Prepare the minimum foundation needed to deliver the first editorial generation and retained artifacts slice without broadening into the full feature.
+Implement the first promotion-ready editorial generation and retained artifacts slice.
 
 Scope:
-- establish the minimum implementation and repo wiring needed for the first editorial generation and retained artifacts slice
-- prepare the repo contracts, docs, and checks needed to deliver the first editorial generation and retained artifacts path safely
+- call the OpenAI-compatible endpoint using env-provided `LLM_BASE`, `TOKEN`, and `MODEL`
+- perform structured repository analysis before final note generation
+- generate a title and a 600-1200 word Markdown body with source link and AI disclaimer
+- validate note length and required fields before publication
+- persist retained note artifacts locally for dry-runs and real runs
 
 Out of scope:
 - unrelated feature fronts
@@ -21,14 +24,14 @@ Out of scope:
 - other planned editorial generation and retained artifacts slices outside this task
 
 Exit criteria:
-1. The minimum enabling work for the first editorial generation and retained artifacts slice is in place.
-2. The task's required checks pass.
+1. LLM requests are driven by structured evidence rather than raw repo dumps
+2. generated Markdown stays semi-structured, evidence-based, and non-empty
+3. The task's required checks pass.
 
 Required checks:
 - make verify
 
 Evaluator notes:
-Promote only when the minimum enabling work for editorial generation and retained artifacts is actually in place.
 Promote only when the editorial generation and retained artifacts behavior works end-to-end in substance.
 
 Required repository artifacts for this task:

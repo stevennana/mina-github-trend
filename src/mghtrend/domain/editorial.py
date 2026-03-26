@@ -29,9 +29,52 @@ class EditorialPromptInput:
 
 
 @dataclass(slots=True)
+class EvidenceHighlight:
+    claim: str
+    evidence_paths: tuple[str, ...]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "claim": self.claim,
+            "evidence_paths": list(self.evidence_paths),
+        }
+
+
+@dataclass(slots=True)
+class StructuredEditorialAnalysis:
+    project_summary: str
+    project_type: str
+    key_capabilities: tuple[str, ...]
+    evidence_highlights: tuple[EvidenceHighlight, ...]
+    risks_or_unknowns: tuple[str, ...]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "project_summary": self.project_summary,
+            "project_type": self.project_type,
+            "key_capabilities": list(self.key_capabilities),
+            "evidence_highlights": [
+                highlight.to_dict() for highlight in self.evidence_highlights
+            ],
+            "risks_or_unknowns": list(self.risks_or_unknowns),
+        }
+
+
+@dataclass(slots=True)
+class GeneratedEditorialNote:
+    title: str
+    markdown_body: str
+    body_word_count: int
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(slots=True)
 class RetainedArtifactPaths:
     artifact_dir: str
     prompt_input_path: str
+    analysis_path: str
     note_path: str
     metadata_path: str
 
@@ -62,10 +105,14 @@ class RetainedEditorialArtifact:
 @dataclass(slots=True)
 class EditorialRetentionResult:
     prompt_input: EditorialPromptInput
+    analysis: StructuredEditorialAnalysis
+    note: GeneratedEditorialNote
     retained_artifact: RetainedEditorialArtifact
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "prompt_input": self.prompt_input.to_dict(),
+            "analysis": self.analysis.to_dict(),
+            "note": self.note.to_dict(),
             "retained_artifact": self.retained_artifact.to_dict(),
         }

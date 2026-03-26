@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 from datetime import datetime, timedelta
@@ -19,8 +20,11 @@ from mghtrend.domain.discovery import TrendingCandidate, TrendingFetchMetadata, 
 from mghtrend.domain.editorial import (
     EditorialPromptInput,
     EditorialRetentionResult,
+    EvidenceHighlight,
+    GeneratedEditorialNote,
     RetainedArtifactPaths,
     RetainedEditorialArtifact,
+    StructuredEditorialAnalysis,
 )
 from mghtrend.domain.runtime import RunRecord, RuntimeSnapshot, utc_now
 from mghtrend.domain.workspace import StaticRepositoryEvidence, WorkspaceInspectionResult
@@ -28,6 +32,38 @@ from mghtrend.infrastructure.sqlite_store import SqliteStore
 from mghtrend.worker.main import _run_discovery_selection
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
+
+
+def _build_valid_markdown_body(source_url: str) -> str:
+    repeated = "This repository shows static implementation evidence across the inspected files."
+    section_words = " ".join([repeated] * 28)
+    return (
+        "> AI disclaimer: This note was generated from static repository evidence and should "
+        "be reviewed by an operator before publication.\n\n"
+        f"Source repository: [owner/fixture]({source_url})\n\n"
+        "## What It Does\n\n"
+        f"{section_words}\n\n"
+        "## Evidence\n\n"
+        f"{section_words}\n\n"
+        "## Why It Matters\n\n"
+        f"{section_words}\n"
+    )
+
+
+def _write_llm_fixture(tmp_path: Path, responses: list[dict[str, object]]) -> Path:
+    fixture_path = tmp_path / "fake-llm.json"
+    fixture_path.write_text(
+        json.dumps({"responses": responses, "requests": []}, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    return fixture_path
+
+
+def _read_llm_fixture_requests(fixture_path: Path) -> list[dict[str, object]]:
+    payload = json.loads(fixture_path.read_text(encoding="utf-8"))
+    requests = payload.get("requests")
+    assert isinstance(requests, list)
+    return requests
 
 
 class FakeTrendingFetcher:
@@ -94,9 +130,27 @@ class FakeEditorialRetainer:
                 paths=RetainedArtifactPaths(
                     artifact_dir=f"/tmp/{inspection.run_id}",
                     prompt_input_path=f"/tmp/{inspection.run_id}/editorial-input.json",
+                    analysis_path=f"/tmp/{inspection.run_id}/analysis.json",
                     note_path=f"/tmp/{inspection.run_id}/note.md",
                     metadata_path=f"/tmp/{inspection.run_id}/retained-artifact.json",
                 ),
+            ),
+            analysis=StructuredEditorialAnalysis(
+                project_summary="summary",
+                project_type="type",
+                key_capabilities=("capability",),
+                evidence_highlights=(
+                    EvidenceHighlight(
+                        claim="claim",
+                        evidence_paths=("README.md",),
+                    ),
+                ),
+                risks_or_unknowns=("risk",),
+            ),
+            note=GeneratedEditorialNote(
+                title="title",
+                markdown_body=_build_valid_markdown_body(candidate.repo_url),
+                body_word_count=615,
             ),
         )
 
@@ -414,19 +468,50 @@ def test_workspace_inspection_service_clones_local_repo_collects_evidence_and_cl
 
 
 @pytest.mark.integration
-def test_editorial_artifact_service_retains_structured_prompt_input_and_note_scaffold(
+def test_editorial_artifact_service_calls_openai_compatible_endpoint_and_retains_outputs(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     config_path = tmp_path / "config.toml"
     config_path.write_text("", encoding="utf-8")
-    monkeypatch.setenv("LLM_BASE", "https://llm.example.com/v1")
+    local_repo = _create_local_git_repository(tmp_path)
+    llm_fixture_path = _write_llm_fixture(
+        tmp_path,
+        [
+            {
+                "project_summary": (
+                    "A Python daemon that turns trending repositories into retained notes."
+                ),
+                "project_type": "operator-facing automation daemon",
+                "key_capabilities": [
+                    "collects repository evidence without executing repository code",
+                    "retains editorial artifacts for audit and troubleshooting",
+                ],
+                "evidence_highlights": [
+                    {
+                        "claim": "The README and source files define a CLI-oriented workflow.",
+                        "evidence_paths": ["README.md", "src/main.py"],
+                    }
+                ],
+                "risks_or_unknowns": [
+                    (
+                        "The retained evidence cannot prove behavior beyond the inspected "
+                        "static files."
+                    )
+                ],
+            },
+            {
+                "title": "Fixture Repo Retains Editorial Evidence For Operators",
+                "markdown_body": _build_valid_markdown_body(local_repo.as_uri()),
+            },
+        ],
+    )
+    monkeypatch.setenv("LLM_BASE", llm_fixture_path.as_uri())
     monkeypatch.setenv("TOKEN", "secret-token")
     monkeypatch.setenv("MODEL", "gpt-test")
     monkeypatch.setenv("SITE_URL", "https://notes.example.com")
     monkeypatch.setenv("API_KEY", "secret-key")
 
-    local_repo = _create_local_git_repository(tmp_path)
     settings = load_settings(config_path)
     settings.service.workspace_root = tmp_path / "workspaces"
     settings.service.artifacts_dir = tmp_path / "artifacts"
@@ -447,18 +532,35 @@ def test_editorial_artifact_service_retains_structured_prompt_input_and_note_sca
     )
 
     prompt_input_path = Path(retained.retained_artifact.paths.prompt_input_path)
+    analysis_path = Path(retained.retained_artifact.paths.analysis_path)
     note_path = Path(retained.retained_artifact.paths.note_path)
     metadata_path = Path(retained.retained_artifact.paths.metadata_path)
+    requests = _read_llm_fixture_requests(llm_fixture_path)
+    first_user_payload = json.loads(str(requests[0]["user_prompt"]))
+    second_user_payload = json.loads(str(requests[1]["user_prompt"]))
 
     assert prompt_input_path.is_file()
+    assert analysis_path.is_file()
     assert note_path.is_file()
     assert metadata_path.is_file()
     assert retained.prompt_input.repository_full_name == "owner/fixture"
     assert retained.prompt_input.evidence.readme is not None
-    assert retained.retained_artifact.llm_requested is False
-    assert "owner/fixture" in note_path.read_text(encoding="utf-8")
+    assert retained.retained_artifact.llm_requested is True
+    assert len(requests) == 2
+    assert requests[0]["model"] == "gpt-test"
+    assert requests[0]["token_supplied"] is True
+    assert first_user_payload["task"] == "analyze_repository_evidence"
+    assert first_user_payload["structured_evidence"]["readme"]["path"] == "README.md"
+    assert second_user_payload["task"] == "draft_repository_note"
+    assert "structured_analysis" in second_user_payload
+    assert "structured_evidence" not in second_user_payload
+    assert "Fixture Repo Retains Editorial Evidence For Operators" in note_path.read_text(
+        encoding="utf-8"
+    )
     assert "AI disclaimer" in note_path.read_text(encoding="utf-8")
-    assert "editorial foundation slice" in note_path.read_text(encoding="utf-8")
+    assert '"project_type": "operator-facing automation daemon"' in analysis_path.read_text(
+        encoding="utf-8"
+    )
     assert '"repository_full_name": "owner/fixture"' in prompt_input_path.read_text(
         encoding="utf-8"
     )
@@ -725,13 +827,42 @@ def test_worker_trigger_retains_editorial_artifacts_for_local_candidate_and_clea
 ) -> None:
     config_path = tmp_path / "config.toml"
     config_path.write_text("", encoding="utf-8")
-    monkeypatch.setenv("LLM_BASE", "https://llm.example.com/v1")
+    local_repo = _create_local_git_repository(tmp_path)
+    llm_fixture_path = _write_llm_fixture(
+        tmp_path,
+        [
+            {
+                "project_summary": "A repository fixture that exposes the retained-artifact flow.",
+                "project_type": "fixture repository",
+                "key_capabilities": [
+                    "provides README and source evidence",
+                    "supports retained editorial generation tests",
+                ],
+                "evidence_highlights": [
+                    {
+                        "claim": "The fixture contains both README and source evidence.",
+                        "evidence_paths": ["README.md", "src/main.py"],
+                    }
+                ],
+                "risks_or_unknowns": [
+                    (
+                        "The fixture is intentionally small and does not represent full "
+                        "production complexity."
+                    )
+                ],
+            },
+            {
+                "title": "Fixture Repo Exercises Retained Editorial Generation",
+                "markdown_body": _build_valid_markdown_body(local_repo.as_uri()),
+            },
+        ],
+    )
+    monkeypatch.setenv("LLM_BASE", llm_fixture_path.as_uri())
     monkeypatch.setenv("TOKEN", "secret-token")
     monkeypatch.setenv("MODEL", "gpt-test")
     monkeypatch.setenv("SITE_URL", "https://notes.example.com")
     monkeypatch.setenv("API_KEY", "secret-key")
 
-    local_repo = _create_local_git_repository(tmp_path)
     settings = load_settings(config_path)
     settings.service.data_dir = tmp_path / "data"
     settings.service.workspace_root = tmp_path / "workspaces"
@@ -776,8 +907,9 @@ def test_worker_trigger_retains_editorial_artifacts_for_local_candidate_and_clea
     assert response["inspection"] is not None
     assert response["inspection"]["clone"]["outcome"] == "success"
     assert response["inspection"]["evidence"]["source_files"][0]["path"] == "src/main.py"
-    assert response["editorial"]["retained_artifact"]["llm_requested"] is False
+    assert response["editorial"]["retained_artifact"]["llm_requested"] is True
     assert Path(response["editorial"]["retained_artifact"]["paths"]["note_path"]).is_file()
+    assert Path(response["editorial"]["retained_artifact"]["paths"]["analysis_path"]).is_file()
     assert len(runs) == 1
     assert runs[0].status == "artifact-retained"
     assert runs[0].selected_repo == "owner/fixture"
@@ -785,6 +917,7 @@ def test_worker_trigger_retains_editorial_artifacts_for_local_candidate_and_clea
     assert snapshot.current_step == "editorial-artifacts"
     assert snapshot.last_run_status == "artifact-retained"
     assert snapshot.message == "Editorial artifacts retained for owner/fixture."
+    assert len(_read_llm_fixture_requests(llm_fixture_path)) == 2
     assert not any(settings.service.workspace_root.iterdir())
 
 

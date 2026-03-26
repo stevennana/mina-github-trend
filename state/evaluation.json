@@ -1,33 +1,38 @@
 {
-  "checked_at": "2026-03-26T17:56:46.564Z",
-  "task_id": "020-editorial-generation-retained-artifacts-foundation",
-  "status": "done",
-  "promotion_eligible": true,
+  "checked_at": "2026-03-26T18:17:27.555Z",
+  "task_id": "021-editorial-generation-retained-artifacts-first-vertical-slice",
+  "status": "not_done",
+  "promotion_eligible": false,
   "deterministic": {
-    "checked_at": "2026-03-26T17:54:07.030Z",
-    "task_id": "020-editorial-generation-retained-artifacts-foundation",
+    "checked_at": "2026-03-26T18:13:56.511Z",
+    "task_id": "021-editorial-generation-retained-artifacts-first-vertical-slice",
     "commands": [
       {
         "command": "make verify",
         "ok": true,
-        "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 22 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 14 items\n\ntests/unit/test_config.py .                                              [  7%]\ntests/unit/test_discovery_selection.py .......                           [ 57%]\ntests/unit/test_editorial_artifacts.py .                                 [ 64%]\ntests/unit/test_workspace_inspection.py .....                            [100%]\n\n============================== 14 passed in 0.08s ==============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 16 items\n\ntests/integration/test_foundation_service.py ................            [100%]\n\n============================== 16 passed in 0.45s ==============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 9 items\n\ntests/e2e/test_cli_foundation.py .........                               [100%]\n\n============================== 9 passed in 36.85s ==============================\n"
+        "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 23 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 14 items\n\ntests/unit/test_config.py .                                              [  7%]\ntests/unit/test_discovery_selection.py .......                           [ 57%]\ntests/unit/test_editorial_artifacts.py .                                 [ 64%]\ntests/unit/test_workspace_inspection.py .....                            [100%]\n\n============================== 14 passed in 0.08s ==============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 16 items\n\ntests/integration/test_foundation_service.py ................            [100%]\n\n============================== 16 passed in 0.46s ==============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 9 items\n\ntests/e2e/test_cli_foundation.py .........                               [100%]\n\n============================== 9 passed in 35.83s ==============================\n"
       }
     ],
     "missing_files": [],
     "pass": true
   },
   "llm": {
-    "decision": "done",
-    "recommend_promotion": true,
-    "confidence": 0.89,
-    "summary": "Task 020 is complete in substance. The repository now has the minimum editorial-generation foundation needed for the next slice: structured editorial prompt-input contracts, deterministic retained-artifact writing (`editorial-input.json`, `note.md`, `retained-artifact.json`), worker/runtime wiring for an `editorial-artifacts` step, persisted `note_path` in run history, and unit/integration/E2E coverage for the end-to-end dry-run local-candidate path through the daemon CLI. This is appropriately narrow for a foundation task and does not prematurely implement the full LLM/publishing slice reserved for task 021.",
+    "decision": "not_done",
+    "recommend_promotion": false,
+    "confidence": 0.93,
+    "summary": "`make verify` passed, and the local injected-candidate path does perform two-step LLM analysis, note validation, and artifact retention. But the feature is not promotion-ready in substance because the worker only enters workspace inspection/editorial retention when `injected_candidates is not None` and the selected repo URL is local (`src/mghtrend/worker/main.py:255`). The normal GitHub Trending trigger path still stops at selection and never reaches editorial generation, which is also what the current E2E coverage asserts (`tests/e2e/test_cli_foundation.py:342`). That means the deterministic checks do not prove end-to-end editorial behavior for the actual product flow described in the task and CLI docs.",
     "satisfied_exit_criteria": [
-      "The minimum enabling work for the first editorial generation and retained artifacts slice is in place.",
-      "The task's required checks pass (`make verify` in the provided deterministic check summary).",
-      "The retained-artifacts behavior works end-to-end in substance for the scoped foundation path: CLI trigger -> daemon worker -> workspace inspection -> retained artifacts -> run history/state update -> workspace cleanup."
+      "The task's required check `make verify` passed."
     ],
-    "missing_requirements": [],
-    "human_review_triggers": []
+    "missing_requirements": [
+      "Wire the editorial generation and retained-artifacts stage into the substantive trigger path instead of limiting it to injected local candidates; selected repositories from the normal GitHub Trending flow should be able to reach inspection and editorial retention.",
+      "Add end-to-end coverage that proves a mocked GitHub Trending selection proceeds through workspace inspection, structured analysis, note generation, validation, and retained artifact persistence, rather than stopping at `selected`.",
+      "Remove or justify the current gating that skips inspection/editorial for injected non-local repository URLs; as written, even `--candidates-file` only reaches the new feature for local repos."
+    ],
+    "human_review_triggers": [
+      "The deterministic checks do not actually prove the claimed behavior.",
+      "The implemented editorial slice is currently confined to the injected local-repository path, while the normal discovery flow remains selection-only."
+    ]
   },
-  "summary": "Task 020 is complete in substance. The repository now has the minimum editorial-generation foundation needed for the next slice: structured editorial prompt-input contracts, deterministic retained-artifact writing (`editorial-input.json`, `note.md`, `retained-artifact.json`), worker/runtime wiring for an `editorial-artifacts` step, persisted `note_path` in run history, and unit/integration/E2E coverage for the end-to-end dry-run local-candidate path through the daemon CLI. This is appropriately narrow for a foundation task and does not prematurely implement the full LLM/publishing slice reserved for task 021."
+  "summary": "`make verify` passed, and the local injected-candidate path does perform two-step LLM analysis, note validation, and artifact retention. But the feature is not promotion-ready in substance because the worker only enters workspace inspection/editorial retention when `injected_candidates is not None` and the selected repo URL is local (`src/mghtrend/worker/main.py:255`). The normal GitHub Trending trigger path still stops at selection and never reaches editorial generation, which is also what the current E2E coverage asserts (`tests/e2e/test_cli_foundation.py:342`). That means the deterministic checks do not prove end-to-end editorial behavior for the actual product flow described in the task and CLI docs."
 }
