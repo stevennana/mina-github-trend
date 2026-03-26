@@ -61,6 +61,9 @@ class RunRecord:
     selected_repo: str | None = None
     selected_rank: int | None = None
     note_path: str | None = None
+    published_note_id: str | None = None
+    published_owner_url: str | None = None
+    published_public_url: str | None = None
     error_message: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
@@ -77,5 +80,8 @@ class RunRecord:
             selected_repo=_optional_str(payload, "selected_repo"),
             selected_rank=_optional_int(payload, "selected_rank"),
             note_path=_optional_str(payload, "note_path"),
+            published_note_id=_optional_str(payload, "published_note_id"),
+            published_owner_url=_optional_str(payload, "published_owner_url"),
+            published_public_url=_optional_str(payload, "published_public_url"),
             error_message=_optional_str(payload, "error_message"),
         )

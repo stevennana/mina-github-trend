@@ -1,8 +1,8 @@
 {
-  "task_id": "022-editorial-generation-retained-artifacts-acceptance-and-edge-coverage",
-  "started_at": "2026-03-27T03:34:02+09:00",
-  "artifact_dir": "state/artifacts/20260327T033402-022-editorial-generation-retained-artifacts-acceptance-and-edge-coverage",
+  "task_id": "023-minakeep-publishing-run-history-foundation",
+  "started_at": "2026-03-27T03:47:30+09:00",
+  "artifact_dir": "state/artifacts/20260327T034730-023-minakeep-publishing-run-history-foundation",
   "phase": "commit",
   "status": "running",
-  "updated_at": "2026-03-26T18:46:59.838Z"
+  "updated_at": "2026-03-26T18:58:46.919Z"
 }

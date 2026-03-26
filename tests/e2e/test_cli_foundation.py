@@ -17,6 +17,7 @@ from mghtrend.application.workspace import MANAGED_WORKSPACE_MARKER
 from mghtrend.cli.app import app
 from mghtrend.config import load_settings
 from mghtrend.domain.discovery import TrendingCandidate
+from mghtrend.domain.runtime import RunRecord
 from mghtrend.infrastructure.sqlite_store import SqliteStore
 
 runner = CliRunner()
@@ -472,6 +473,50 @@ def test_trigger_failure_surfaces_retained_artifact_metadata_in_history(
         stop_result = runner.invoke(app, ["stop", "--config", str(config_path)])
         assert stop_result.exit_code == 0
         _wait_until(lambda: not pid_file.exists())
+
+
+@pytest.mark.e2e
+def test_history_surfaces_persisted_publication_metadata(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "config" / "mghtrend.toml"
+    _set_env(monkeypatch, tmp_path, config_path)
+
+    init_result = runner.invoke(app, ["init", "--config", str(config_path)])
+    assert init_result.exit_code == 0
+
+    settings = load_settings(config_path)
+    store = SqliteStore(settings.database_path)
+    store.append_run(
+        RunRecord(
+            run_id="manual-published",
+            trigger_type="manual",
+            status="published",
+            started_at="2026-03-27T00:00:00+00:00",
+            ended_at="2026-03-27T00:05:00+00:00",
+            selected_repo="owner/fixture",
+            note_path=str(tmp_path / "artifacts" / "manual-published" / "note.md"),
+            published_note_id="note-123",
+            published_owner_url="https://notes.example.com/@owner/note-123",
+            published_public_url="https://notes.example.com/n/example-note",
+        )
+    )
+
+    history_result = runner.invoke(app, ["history", "--config", str(config_path)])
+
+    assert history_result.exit_code == 0
+    compact_history = _compact_output(history_result.stdout)
+    assert "Run history" in history_result.stdout
+    assert _compact_output("published note id: note-123") in compact_history
+    assert (
+        _compact_output("owner url: https://notes.example.com/@owner/note-123")
+        in compact_history
+    )
+    assert (
+        _compact_output("public url: https://notes.example.com/n/example-note")
+        in compact_history
+    )
 
 
 @pytest.mark.e2e

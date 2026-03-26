@@ -450,6 +450,12 @@ def history(
     for row in rows:
         if row.note_path is not None:
             console.print(f"{row.run_id} retained note: {row.note_path}")
+        if row.published_note_id is not None:
+            console.print(f"{row.run_id} published note id: {row.published_note_id}")
+        if row.published_owner_url is not None:
+            console.print(f"{row.run_id} owner url: {row.published_owner_url}")
+        if row.published_public_url is not None:
+            console.print(f"{row.run_id} public url: {row.published_public_url}")
         if row.error_message is not None:
             console.print(f"{row.run_id} final error: {row.error_message}")
 

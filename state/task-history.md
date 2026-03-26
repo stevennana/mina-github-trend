@@ -12,3 +12,4 @@
 - 2026-03-26T17:44:27.281Z: promoted 019-workspace-management-static-inspection-acceptance-and-edge-coverage -> 020-editorial-generation-retained-artifacts-foundation
 - 2026-03-26T17:56:46.816Z: promoted 020-editorial-generation-retained-artifacts-foundation -> 021-editorial-generation-retained-artifacts-first-vertical-slice
 - 2026-03-26T18:33:31.961Z: promoted 021-editorial-generation-retained-artifacts-first-vertical-slice -> 022-editorial-generation-retained-artifacts-acceptance-and-edge-coverage
+- 2026-03-26T18:47:00.000Z: promoted 022-editorial-generation-retained-artifacts-acceptance-and-edge-coverage -> 023-minakeep-publishing-run-history-foundation

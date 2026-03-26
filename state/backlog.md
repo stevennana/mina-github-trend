@@ -12,8 +12,8 @@
 - [x] 019-workspace-management-static-inspection-acceptance-and-edge-coverage — Workspace management and static repository inspection: Acceptance And Edge Coverage
 - [x] 020-editorial-generation-retained-artifacts-foundation — Editorial generation and retained artifacts: Foundation
 - [x] 021-editorial-generation-retained-artifacts-first-vertical-slice — Editorial generation and retained artifacts: First Vertical Slice
-- [ ] 022-editorial-generation-retained-artifacts-acceptance-and-edge-coverage — Editorial generation and retained artifacts: Acceptance And Edge Coverage ← current
-- [ ] 023-minakeep-publishing-run-history-foundation — Minakeep publishing and run history: Foundation
+- [x] 022-editorial-generation-retained-artifacts-acceptance-and-edge-coverage — Editorial generation and retained artifacts: Acceptance And Edge Coverage
+- [ ] 023-minakeep-publishing-run-history-foundation — Minakeep publishing and run history: Foundation ← current
 - [ ] 024-minakeep-publishing-run-history-first-vertical-slice — Minakeep publishing and run history: First Vertical Slice
 - [ ] 025-minakeep-publishing-run-history-acceptance-and-edge-coverage — Minakeep publishing and run history: Acceptance And Edge Coverage
 - [ ] 026-docker-operator-operations-foundation — Docker and operator operations: Foundation

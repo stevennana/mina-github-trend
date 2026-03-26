@@ -32,7 +32,7 @@ Describe the operator-facing command surface of mina-github-trend so an agent ca
 
 ### Inspection
 - `current`: show the current in-progress step and selected repository, if any
-- `history`: show recent run history or repository-specific history, including retained note paths and final errors for operator audit/troubleshooting
+- `history`: show recent run history or repository-specific history, including retained note paths, final errors, and persisted publication metadata when available for operator audit/troubleshooting
 - `logs`: print or follow daemon logs with filters for run id, repository, and level
 
 ## Primary Flows

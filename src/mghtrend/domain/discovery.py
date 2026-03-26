@@ -53,6 +53,10 @@ class RepositoryRecord:
     last_seen_rank: int
     introduced_at: str | None = None
     retry_after: str | None = None
+    last_published_run_id: str | None = None
+    last_published_note_id: str | None = None
+    last_published_owner_url: str | None = None
+    last_published_public_url: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -67,6 +71,10 @@ class RepositoryRecord:
             last_seen_rank=_required_int(payload, "last_seen_rank"),
             introduced_at=_optional_str(payload, "introduced_at"),
             retry_after=_optional_str(payload, "retry_after"),
+            last_published_run_id=_optional_str(payload, "last_published_run_id"),
+            last_published_note_id=_optional_str(payload, "last_published_note_id"),
+            last_published_owner_url=_optional_str(payload, "last_published_owner_url"),
+            last_published_public_url=_optional_str(payload, "last_published_public_url"),
         )
 
 

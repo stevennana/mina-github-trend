@@ -5,7 +5,7 @@
   "id": "023-minakeep-publishing-run-history-foundation",
   "title": "Minakeep publishing and run history: Foundation",
   "order": 23,
-  "status": "queued",
+  "status": "active",
   "next_task_on_success": "024-minakeep-publishing-run-history-first-vertical-slice",
   "prompt_docs": [
     "AGENTS.md",
@@ -57,3 +57,6 @@ Promote only when the minakeep publishing and run history behavior works end-to-
 
 - Start here. Append timestamped progress notes as work lands.
 - Note when existing partial implementations were found and reused instead of replaced.
+- 2026-03-26T18:47:00.000Z: restored as current task after 022-editorial-generation-retained-artifacts-acceptance-and-edge-coverage promotion.
+- 2026-03-27T04:19:00+09:00: reused the existing publisher config, retained-artifact run history, repository introduction tracking, and CLI history surface instead of replacing them; added the minimum publication contracts and persistence fields so the next slice can store Minakeep note metadata without another schema reshuffle.
+- 2026-03-27T04:19:00+09:00: extended SQLite migration coverage and CLI history coverage to prove persisted publication note ids and owner/public URLs round-trip cleanly before live Minakeep HTTP publishing is introduced.

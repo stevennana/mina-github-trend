@@ -43,6 +43,9 @@ class SqliteStore:
                     selected_repo TEXT,
                     selected_rank INTEGER,
                     note_path TEXT,
+                    published_note_id TEXT,
+                    published_owner_url TEXT,
+                    published_public_url TEXT,
                     error_message TEXT
                 );
 
@@ -53,16 +56,43 @@ class SqliteStore:
                     last_seen_at TEXT NOT NULL,
                     last_seen_rank INTEGER NOT NULL,
                     introduced_at TEXT,
-                    retry_after TEXT
+                    retry_after TEXT,
+                    last_published_run_id TEXT,
+                    last_published_note_id TEXT,
+                    last_published_owner_url TEXT,
+                    last_published_public_url TEXT
                 );
                 """
             )
+            run_columns = {
+                str(row["name"]) for row in connection.execute("PRAGMA table_info(runs)").fetchall()
+            }
+            if "published_note_id" not in run_columns:
+                connection.execute("ALTER TABLE runs ADD COLUMN published_note_id TEXT")
+            if "published_owner_url" not in run_columns:
+                connection.execute("ALTER TABLE runs ADD COLUMN published_owner_url TEXT")
+            if "published_public_url" not in run_columns:
+                connection.execute("ALTER TABLE runs ADD COLUMN published_public_url TEXT")
             repository_columns = {
                 str(row["name"])
                 for row in connection.execute("PRAGMA table_info(repositories)").fetchall()
             }
             if "retry_after" not in repository_columns:
                 connection.execute("ALTER TABLE repositories ADD COLUMN retry_after TEXT")
+            if "last_published_run_id" not in repository_columns:
+                connection.execute("ALTER TABLE repositories ADD COLUMN last_published_run_id TEXT")
+            if "last_published_note_id" not in repository_columns:
+                connection.execute(
+                    "ALTER TABLE repositories ADD COLUMN last_published_note_id TEXT"
+                )
+            if "last_published_owner_url" not in repository_columns:
+                connection.execute(
+                    "ALTER TABLE repositories ADD COLUMN last_published_owner_url TEXT"
+                )
+            if "last_published_public_url" not in repository_columns:
+                connection.execute(
+                    "ALTER TABLE repositories ADD COLUMN last_published_public_url TEXT"
+                )
 
     def load_snapshot(self) -> RuntimeSnapshot:
         self.ensure_schema()
@@ -103,8 +133,11 @@ class SqliteStore:
                     selected_repo,
                     selected_rank,
                     note_path,
+                    published_note_id,
+                    published_owner_url,
+                    published_public_url,
                     error_message
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     run.run_id,
@@ -115,6 +148,9 @@ class SqliteStore:
                     run.selected_repo,
                     run.selected_rank,
                     run.note_path,
+                    run.published_note_id,
+                    run.published_owner_url,
+                    run.published_public_url,
                     run.error_message,
                 ),
             )
@@ -131,6 +167,9 @@ class SqliteStore:
                 selected_repo,
                 selected_rank,
                 note_path,
+                published_note_id,
+                published_owner_url,
+                published_public_url,
                 error_message
             FROM runs
         """
@@ -156,6 +195,21 @@ class SqliteStore:
                     int(row["selected_rank"]) if row["selected_rank"] is not None else None
                 ),
                 note_path=str(row["note_path"]) if row["note_path"] is not None else None,
+                published_note_id=(
+                    str(row["published_note_id"])
+                    if row["published_note_id"] is not None
+                    else None
+                ),
+                published_owner_url=(
+                    str(row["published_owner_url"])
+                    if row["published_owner_url"] is not None
+                    else None
+                ),
+                published_public_url=(
+                    str(row["published_public_url"])
+                    if row["published_public_url"] is not None
+                    else None
+                ),
                 error_message=(
                     str(row["error_message"]) if row["error_message"] is not None else None
                 ),
@@ -203,7 +257,11 @@ class SqliteStore:
                     last_seen_at,
                     last_seen_rank,
                     introduced_at,
-                    retry_after
+                    retry_after,
+                    last_published_run_id,
+                    last_published_note_id,
+                    last_published_owner_url,
+                    last_published_public_url
                 FROM repositories
                 WHERE full_name = ?
                 """,
@@ -219,6 +277,26 @@ class SqliteStore:
             last_seen_rank=int(row["last_seen_rank"]),
             introduced_at=str(row["introduced_at"]) if row["introduced_at"] is not None else None,
             retry_after=str(row["retry_after"]) if row["retry_after"] is not None else None,
+            last_published_run_id=(
+                str(row["last_published_run_id"])
+                if row["last_published_run_id"] is not None
+                else None
+            ),
+            last_published_note_id=(
+                str(row["last_published_note_id"])
+                if row["last_published_note_id"] is not None
+                else None
+            ),
+            last_published_owner_url=(
+                str(row["last_published_owner_url"])
+                if row["last_published_owner_url"] is not None
+                else None
+            ),
+            last_published_public_url=(
+                str(row["last_published_public_url"])
+                if row["last_published_public_url"] is not None
+                else None
+            ),
         )
 
     def mark_repository_introduced(
@@ -226,16 +304,24 @@ class SqliteStore:
         full_name: str,
         *,
         introduced_at: str,
+        run_id: str | None = None,
+        note_id: str | None = None,
+        owner_url: str | None = None,
+        public_url: str | None = None,
     ) -> None:
         self.ensure_schema()
         with self._connect() as connection:
             cursor = connection.execute(
                 """
                 UPDATE repositories
-                SET introduced_at = ?
+                SET introduced_at = ?,
+                    last_published_run_id = ?,
+                    last_published_note_id = ?,
+                    last_published_owner_url = ?,
+                    last_published_public_url = ?
                 WHERE full_name = ?
                 """,
-                (introduced_at, full_name),
+                (introduced_at, run_id, note_id, owner_url, public_url, full_name),
             )
         if cursor.rowcount == 0:
             raise LookupError(f"Repository must be observed before introduction: {full_name}")
@@ -252,7 +338,11 @@ class SqliteStore:
                     last_seen_at,
                     last_seen_rank,
                     introduced_at,
-                    retry_after
+                    retry_after,
+                    last_published_run_id,
+                    last_published_note_id,
+                    last_published_owner_url,
+                    last_published_public_url
                 FROM repositories
                 WHERE full_name = ?
                 """,
@@ -268,6 +358,26 @@ class SqliteStore:
             last_seen_rank=int(row["last_seen_rank"]),
             introduced_at=str(row["introduced_at"]) if row["introduced_at"] is not None else None,
             retry_after=str(row["retry_after"]) if row["retry_after"] is not None else None,
+            last_published_run_id=(
+                str(row["last_published_run_id"])
+                if row["last_published_run_id"] is not None
+                else None
+            ),
+            last_published_note_id=(
+                str(row["last_published_note_id"])
+                if row["last_published_note_id"] is not None
+                else None
+            ),
+            last_published_owner_url=(
+                str(row["last_published_owner_url"])
+                if row["last_published_owner_url"] is not None
+                else None
+            ),
+            last_published_public_url=(
+                str(row["last_published_public_url"])
+                if row["last_published_public_url"] is not None
+                else None
+            ),
         )
 
     def list_introduced_repositories(self) -> set[str]:

@@ -247,6 +247,9 @@ def test_sqlite_store_round_trips_runtime_snapshot_and_runs(
         trigger_type="manual",
         status="success",
         started_at=utc_now(),
+        published_note_id="note-123",
+        published_owner_url="https://notes.example.com/@owner/note-123",
+        published_public_url="https://notes.example.com/n/example-note",
     )
 
     store.save_snapshot(snapshot)
@@ -259,6 +262,9 @@ def test_sqlite_store_round_trips_runtime_snapshot_and_runs(
     assert loaded_snapshot.current_step == "bootstrap"
     assert len(loaded_runs) == 1
     assert loaded_runs[0].run_id == "run-1"
+    assert loaded_runs[0].published_note_id == "note-123"
+    assert loaded_runs[0].published_owner_url == "https://notes.example.com/@owner/note-123"
+    assert loaded_runs[0].published_public_url == "https://notes.example.com/n/example-note"
 
 
 @pytest.mark.integration
@@ -645,6 +651,10 @@ def test_sqlite_store_persists_repository_observations_and_introduced_state(
     store.mark_repository_introduced(
         candidate.full_name,
         introduced_at="2026-03-27T01:00:00+00:00",
+        run_id="run-1",
+        note_id="note-123",
+        owner_url="https://notes.example.com/@owner/note-123",
+        public_url="https://notes.example.com/n/example-note",
     )
     loaded = store.get_repository(candidate.full_name)
 
@@ -652,6 +662,10 @@ def test_sqlite_store_persists_repository_observations_and_introduced_state(
     assert stored.last_seen_rank == 1
     assert loaded is not None
     assert loaded.introduced_at == "2026-03-27T01:00:00+00:00"
+    assert loaded.last_published_run_id == "run-1"
+    assert loaded.last_published_note_id == "note-123"
+    assert loaded.last_published_owner_url == "https://notes.example.com/@owner/note-123"
+    assert loaded.last_published_public_url == "https://notes.example.com/n/example-note"
     assert store.list_introduced_repositories() == {"owner/alpha"}
 
 
