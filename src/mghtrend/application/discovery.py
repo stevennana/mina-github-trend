@@ -21,6 +21,16 @@ class DiscoverySelectionService:
     def __init__(self, store: SelectionStore) -> None:
         self.store = store
 
+    def observe_and_select(
+        self,
+        candidates: Iterable[TrendingCandidate],
+        *,
+        seen_at: str,
+    ) -> SelectionDecision:
+        materialized_candidates = tuple(candidates)
+        self.remember_candidates(materialized_candidates, seen_at=seen_at)
+        return self.select_candidate(materialized_candidates)
+
     def remember_candidates(
         self,
         candidates: Iterable[TrendingCandidate],

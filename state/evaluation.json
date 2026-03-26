@@ -1,16 +1,16 @@
 {
-  "checked_at": "2026-03-26T15:48:27.060Z",
+  "checked_at": "2026-03-26T16:02:39.457Z",
   "task_id": "014-trending-discovery-selection-foundation",
   "status": "not_done",
   "promotion_eligible": false,
   "deterministic": {
-    "checked_at": "2026-03-26T15:45:04.665Z",
+    "checked_at": "2026-03-26T15:59:24.170Z",
     "task_id": "014-trending-discovery-selection-foundation",
     "commands": [
       {
         "command": "make verify",
         "ok": true,
-        "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 17 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 4 items\n\ntests/unit/test_config.py .                                              [ 25%]\ntests/unit/test_discovery_selection.py ...                               [100%]\n\n============================== 4 passed in 0.06s ===============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 4 items\n\ntests/integration/test_foundation_service.py ....                        [100%]\n\n============================== 4 passed in 0.07s ===============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 6 items\n\ntests/e2e/test_cli_foundation.py ......                                  [100%]\n\n============================== 6 passed in 24.51s ==============================\n"
+        "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 17 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 4 items\n\ntests/unit/test_config.py .                                              [ 25%]\ntests/unit/test_discovery_selection.py ...                               [100%]\n\n============================== 4 passed in 0.05s ===============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 6 items\n\ntests/integration/test_foundation_service.py ......                      [100%]\n\n============================== 6 passed in 0.09s ===============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 6 items\n\ntests/e2e/test_cli_foundation.py ......                                  [100%]\n\n============================== 6 passed in 24.46s ==============================\n"
       }
     ],
     "missing_files": [],
@@ -19,20 +19,20 @@
   "llm": {
     "decision": "not_done",
     "recommend_promotion": false,
-    "confidence": 0.87,
-    "summary": "The task added real foundation pieces for discovery/selection: new domain and application contracts in src/mghtrend/domain/discovery.py and src/mghtrend/application/discovery.py, repository-history persistence in src/mghtrend/infrastructure/sqlite_store.py, and matching docs/tests. The required check `make verify` passed. But I would not promote yet: the claimed behavior is not proven end-to-end in substance. The worker still explicitly rejects `trigger` because the discovery/publishing pipeline is \"queued\" (src/mghtrend/worker/main.py:104-118), and the new discovery logic is only exercised as split unit/store tests rather than through a wired SQLite-backed selection flow.",
+    "confidence": 0.88,
+    "summary": "The repository now has real foundation pieces for task 014: discovery candidate/repository contracts, SQLite-backed observation history, selection orchestration via `DiscoverySelectionService.observe_and_select`, worker trigger handling that records runs, and CLI documentation/wiring for deterministic candidate injection. `make verify` passed. I am not marking this task done because the claimed operator-facing foundation path is not proven end-to-end in substance by the deterministic checks: the new `trigger --candidates-file` path in `src/mghtrend/cli/app.py` is not covered through the actual CLI -> Unix socket -> daemon -> store flow. The strongest proof added is a worker-level integration around `_run_discovery_selection_foundation`, which bypasses the CLI and control socket.",
     "satisfied_exit_criteria": [
-      "Required check `make verify` passed according to the provided deterministic check summary.",
-      "Minimum foundation artifacts exist in substance: repository candidate/history models, a reusable selection service, and `repositories` persistence are present and documented."
+      "Minimum foundation wiring exists in substance for the next discovery/selection slice: repository persistence, introduced-repository suppression support, trigger-side selection execution, and updated task/docs contracts.",
+      "The task's required check `make verify` is reported passing."
     ],
     "missing_requirements": [
-      "Add a substantive integration or E2E proof that uses `DiscoverySelectionService` with the SQLite-backed store, so repository observation persistence and introduced-repository suppression are validated as one end-to-end foundation flow rather than as isolated pieces.",
-      "Provide repo wiring that demonstrates discovery/selection behavior in substance; the current daemon path still returns that repository processing is intentionally not implemented yet (`src/mghtrend/worker/main.py:104-118`)."
+      "Add deterministic end-to-end proof for the real operator-facing foundation path, specifically `mghtrend trigger --candidates-file ...` against a running daemon, verifying the CLI/socket handoff and persisted selection result.",
+      "Demonstrate the trending discovery/selection foundation behavior end-to-end in substance, not only via a direct helper-level integration test."
     ],
     "human_review_triggers": [
       "The deterministic checks do not actually prove the claimed behavior.",
-      "Promotion would rely on isolated unit/store tests while the operator-facing worker path still reports discovery/publishing as queued work."
+      "The new operator contract in `src/mghtrend/cli/app.py` for candidate injection is wired, but the current tests bypass that contract and exercise `src/mghtrend/worker/main.py` directly."
     ]
   },
-  "summary": "The task added real foundation pieces for discovery/selection: new domain and application contracts in src/mghtrend/domain/discovery.py and src/mghtrend/application/discovery.py, repository-history persistence in src/mghtrend/infrastructure/sqlite_store.py, and matching docs/tests. The required check `make verify` passed. But I would not promote yet: the claimed behavior is not proven end-to-end in substance. The worker still explicitly rejects `trigger` because the discovery/publishing pipeline is \"queued\" (src/mghtrend/worker/main.py:104-118), and the new discovery logic is only exercised as split unit/store tests rather than through a wired SQLite-backed selection flow."
+  "summary": "The repository now has real foundation pieces for task 014: discovery candidate/repository contracts, SQLite-backed observation history, selection orchestration via `DiscoverySelectionService.observe_and_select`, worker trigger handling that records runs, and CLI documentation/wiring for deterministic candidate injection. `make verify` passed. I am not marking this task done because the claimed operator-facing foundation path is not proven end-to-end in substance by the deterministic checks: the new `trigger --candidates-file` path in `src/mghtrend/cli/app.py` is not covered through the actual CLI -> Unix socket -> daemon -> store flow. The strongest proof added is a worker-level integration around `_run_discovery_selection_foundation`, which bypasses the CLI and control socket."
 }

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import signal
 import subprocess
@@ -30,6 +31,11 @@ CONFIG_OPTION = typer.Option(None, "--config", help="Optional config path.")
 FORCE_OPTION = typer.Option(False, "--force", help="Overwrite an existing config file.")
 ONCE_OPTION = typer.Option(False, "--once", help="Run a bootstrap smoke cycle and exit.")
 DRY_RUN_OPTION = typer.Option(False, "--dry-run", help="Request a dry-run trigger.")
+CANDIDATES_FILE_OPTION = typer.Option(
+    None,
+    "--candidates-file",
+    help="Optional JSON file with injected discovery candidates for the foundation slice.",
+)
 REPO_OPTION = typer.Option(None, "--repo", help="Filter by repository full name.")
 FOLLOW_OPTION = typer.Option(False, "--follow", help="Follow appended log lines.")
 LINES_OPTION = typer.Option(20, "--lines", min=1, help="Number of trailing lines to show.")
@@ -95,6 +101,15 @@ def _read_pid(settings: Settings) -> int | None:
         return int(settings.pid_file.read_text(encoding="utf-8").strip())
     except ValueError:
         return None
+
+
+def _load_candidates_payload(path: Path) -> list[dict[str, object]]:
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, list):
+        raise ValueError("Candidates file must contain a JSON array.")
+    if not all(isinstance(item, dict) for item in payload):
+        raise ValueError("Each candidate entry must be a JSON object.")
+    return [cast(dict[str, object], item) for item in payload]
 
 
 def _load_snapshot_payload(
@@ -363,10 +378,19 @@ def current(config: Path | None = CONFIG_OPTION) -> None:
 def trigger(
     config: Path | None = CONFIG_OPTION,
     dry_run: bool = DRY_RUN_OPTION,
+    candidates_file: Path | None = CANDIDATES_FILE_OPTION,
 ) -> None:
     """Request an immediate run from the background daemon."""
     settings, _ = _load_runtime(config)
-    response = _daemon_response(settings, {"command": "trigger", "dry_run": dry_run})
+    command: dict[str, object] = {"command": "trigger", "dry_run": dry_run}
+    if candidates_file is not None:
+        try:
+            command["candidates"] = _load_candidates_payload(candidates_file)
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
+            console.print(f"[red]Could not load candidates file: {exc}[/red]")
+            raise typer.Exit(1) from exc
+
+    response = _daemon_response(settings, command)
     if response is None:
         console.print("[red]Daemon is not running.[/red]")
         raise typer.Exit(1)
@@ -375,7 +399,7 @@ def trigger(
             f"[yellow]{response.get('message', 'Trigger was not accepted.')}[/yellow]"
         )
         raise typer.Exit(2)
-    console.print("[green]Trigger accepted.[/green]")
+    console.print(f"[green]{response.get('message', 'Trigger accepted.')}[/green]")
 
 
 @app.command()

@@ -5,12 +5,16 @@ import logging
 import os
 import signal
 import time
+from collections.abc import Callable
 from pathlib import Path
 from threading import Event, Lock
+from uuid import uuid4
 
+from mghtrend.application.discovery import DiscoverySelectionService
 from mghtrend.application.foundation import FoundationService
 from mghtrend.config import Settings, load_settings
-from mghtrend.domain.runtime import RuntimeSnapshot
+from mghtrend.domain.discovery import TrendingCandidate
+from mghtrend.domain.runtime import RunRecord, RuntimeSnapshot, utc_now
 from mghtrend.infrastructure.control_socket import ControlSocketServer
 from mghtrend.infrastructure.logging import configure_logging
 from mghtrend.infrastructure.sqlite_store import SqliteStore
@@ -55,8 +59,151 @@ def _write_heartbeat(settings: Settings) -> None:
     settings.heartbeat_file.write_text(f"{time.time():.6f}\n", encoding="utf-8")
 
 
+def _load_trigger_candidates(payload: dict[str, object]) -> list[TrendingCandidate]:
+    raw_candidates = payload.get("candidates")
+    if raw_candidates is None:
+        return []
+    if not isinstance(raw_candidates, list):
+        raise TypeError("candidates must be a JSON array of objects")
+
+    candidates: list[TrendingCandidate] = []
+    for index, item in enumerate(raw_candidates, start=1):
+        if not isinstance(item, dict):
+            raise TypeError(f"candidate #{index} must be an object")
+        candidates.append(TrendingCandidate.from_dict(item))
+    return candidates
+
+
+def _run_discovery_selection_foundation(
+    payload: dict[str, object],
+    *,
+    store: SqliteStore,
+    discovery_service: DiscoverySelectionService,
+    update_snapshot: Callable[..., RuntimeSnapshot],
+) -> dict[str, object]:
+    try:
+        candidates = _load_trigger_candidates(payload)
+    except (KeyError, TypeError, ValueError) as exc:
+        return {"ok": False, "message": f"Invalid trigger candidates: {exc}"}
+
+    if not candidates:
+        update_snapshot(
+            status="idle",
+            current_step="bootstrap-foundation",
+            current_run_id=None,
+            current_repo=None,
+            message=(
+                "Manual trigger requires injected candidates until the live "
+                "GitHub Trending fetch/parser slice lands."
+            ),
+        )
+        return {
+            "ok": False,
+            "message": (
+                "No discovery candidates were provided. Use the foundation "
+                "candidate-input path for now."
+            ),
+        }
+
+    dry_run = bool(payload.get("dry_run", False))
+    run_id = f"manual-{uuid4().hex[:12]}"
+    started_at = utc_now()
+    update_snapshot(
+        status="running",
+        current_step="discovery-selection-foundation",
+        current_run_id=run_id,
+        current_repo=None,
+        message=f"Selecting from {len(candidates)} injected discovery candidates.",
+        last_error=None,
+    )
+
+    try:
+        decision = discovery_service.observe_and_select(candidates, seen_at=started_at)
+        selected = decision.selected
+        run_status = "selected" if selected is not None else "no-candidate"
+        store.append_run(
+            RunRecord(
+                run_id=run_id,
+                trigger_type="manual-dry-run" if dry_run else "manual",
+                status=run_status,
+                started_at=started_at,
+                ended_at=utc_now(),
+                selected_repo=selected.full_name if selected is not None else None,
+                selected_rank=selected.rank if selected is not None else None,
+            )
+        )
+    except Exception as exc:  # pragma: no cover - defensive
+        store.append_run(
+            RunRecord(
+                run_id=run_id,
+                trigger_type="manual-dry-run" if dry_run else "manual",
+                status="failed",
+                started_at=started_at,
+                ended_at=utc_now(),
+                error_message=str(exc),
+            )
+        )
+        update_snapshot(
+            status="idle",
+            current_step="bootstrap-foundation",
+            current_run_id=None,
+            current_repo=None,
+            last_run_status="failed",
+            last_error=str(exc),
+            message="Discovery selection foundation failed.",
+        )
+        logging.exception("Discovery selection foundation trigger failed.")
+        return {"ok": False, "message": f"Discovery selection failed: {exc}"}
+
+    if selected is None:
+        update_snapshot(
+            status="idle",
+            current_step="bootstrap-foundation",
+            current_run_id=None,
+            current_repo=None,
+            last_run_status=run_status,
+            last_error=None,
+            message="Discovery selection foundation found no eligible candidate.",
+        )
+        return {
+            "ok": True,
+            "message": "Trigger accepted; no eligible repository was selected.",
+            "decision": {
+                "reason": decision.reason,
+                "selected": None,
+                "skipped_full_names": list(decision.skipped_full_names),
+            },
+        }
+
+    update_snapshot(
+        status="idle",
+        current_step="bootstrap-foundation",
+        current_run_id=None,
+        current_repo=None,
+        last_run_status=run_status,
+        last_error=None,
+        message=(
+            "Discovery selection foundation selected "
+            f"{selected.full_name} at rank {selected.rank}."
+        ),
+    )
+    return {
+        "ok": True,
+        "message": (
+            "Trigger accepted; selected "
+            f"{selected.full_name} at rank {selected.rank}."
+        ),
+        "decision": {
+            "reason": decision.reason,
+            "selected": selected.to_dict(),
+            "skipped_full_names": list(decision.skipped_full_names),
+        },
+    }
+
+
 def _serve_daemon(settings: Settings, service: FoundationService) -> int:
     store = SqliteStore(settings.database_path)
+    discovery_service = DiscoverySelectionService(store)
     stop_event = Event()
     snapshot_lock = Lock()
     snapshot = service.seed_idle_snapshot(
@@ -102,20 +249,12 @@ def _serve_daemon(settings: Settings, service: FoundationService) -> int:
             stop_event.set()
             return {"ok": True, "message": "Stop requested."}
         if command == "trigger":
-            update_snapshot(
-                status="idle",
-                message=(
-                    "Manual trigger received, but the discovery/publishing "
-                    "pipeline remains queued in active Ralph tasks."
-                ),
+            return _run_discovery_selection_foundation(
+                payload,
+                store=store,
+                discovery_service=discovery_service,
+                update_snapshot=update_snapshot,
             )
-            return {
-                "ok": False,
-                "message": (
-                    "Trigger plumbing exists, but repository processing is "
-                    "intentionally left for queued feature tasks."
-                ),
-            }
         return {"ok": False, "message": f"Unsupported command: {command}"}
 
     try:

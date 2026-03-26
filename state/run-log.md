@@ -61,3 +61,17 @@ Worker stalled. Stopping loop for triage.
 - worker-summary: Implemented the task `014` foundation without broadening into the full discovery slice. The core additions are the new discovery contracts in [discovery.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/domain/discovery.py#L26) and [discovery.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/application/discovery.py#L9), plus repository-history persistence in [sqlite_store.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/infrastructure/sqlite_store.py#L44). That gives the next slice a real `repositories` table, candidate observation storage, introduced-repo suppression, and a small reusable selection service instead of pushing that logic into the worker later.
 - evaluator: started
 - evaluator: status=not_done promotion=false The task added real foundation pieces for discovery/selection: new domain and application contracts in src/mghtrend/domain/discovery.py and src/mghtrend/application/discovery.py, repository-history persistence in src/mghtrend/infrastructure/sqlite_store.py, and matching docs/tests. The required check `make verify` passed. But I would not promote yet: the claimed behavior is not proven end-to-end in substance. The worker still explicitly rejects `trigger` because the discovery/publishing pipeline is "queued" (src/mghtrend/worker/main.py:104-118), and the new discovery logic is only exercised as split unit/store tests rather than through a wired SQLite-backed selection flow. -> state/artifacts/20260327T003738-014-trending-discovery-selection-foundation/evaluator.log
+- commit: commit: created
+- promote: Task 014-trending-discovery-selection-foundation not eligible for promotion.
+- backlog: rendered current=014-trending-discovery-selection-foundation
+- health: oo!ox
+- cycle: finished
+
+### cycle 2026-03-27T00:48:57+09:00 task=014-trending-discovery-selection-foundation
+- artifacts: state/artifacts/20260327T004857-014-trending-discovery-selection-foundation
+- prompt: rendered -> scripts/ralph/generated/current-task-prompt.txt
+- worker: started
+- worker: completed -> state/artifacts/20260327T004857-014-trending-discovery-selection-foundation/worker.jsonl
+- worker-summary: Implemented the missing foundation wiring for task 014.
+- evaluator: started
+- evaluator: status=not_done promotion=false The repository now has real foundation pieces for task 014: discovery candidate/repository contracts, SQLite-backed observation history, selection orchestration via `DiscoverySelectionService.observe_and_select`, worker trigger handling that records runs, and CLI documentation/wiring for deterministic candidate injection. `make verify` passed. I am not marking this task done because the claimed operator-facing foundation path is not proven end-to-end in substance by the deterministic checks: the new `trigger --candidates-file` path in `src/mghtrend/cli/app.py` is not covered through the actual CLI -> Unix socket -> daemon -> store flow. The strongest proof added is a worker-level integration around `_run_discovery_selection_foundation`, which bypasses the CLI and control socket. -> state/artifacts/20260327T004857-014-trending-discovery-selection-foundation/evaluator.log
