@@ -56,6 +56,22 @@ def _read_llm_fixture_requests(fixture_path: Path) -> list[dict[str, object]]:
     return requests
 
 
+def _write_minakeep_fixture(tmp_path: Path, responses: list[dict[str, object]]) -> Path:
+    fixture_path = tmp_path / "fake-minakeep.json"
+    fixture_path.write_text(
+        json.dumps({"responses": responses, "requests": []}, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    return fixture_path
+
+
+def _read_minakeep_fixture_requests(fixture_path: Path) -> list[dict[str, object]]:
+    payload = json.loads(fixture_path.read_text(encoding="utf-8"))
+    requests = payload.get("requests")
+    assert isinstance(requests, list)
+    return requests
+
+
 def _compact_output(text: str) -> str:
     return "".join(text.split())
 
@@ -517,6 +533,236 @@ def test_history_surfaces_persisted_publication_metadata(
         _compact_output("public url: https://notes.example.com/n/example-note")
         in compact_history
     )
+
+
+@pytest.mark.e2e
+def test_trigger_real_run_publishes_note_and_marks_repository_introduced(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "config" / "mghtrend.toml"
+    pid_file = tmp_path / "runtime" / "mghtrend.pid"
+    candidates_file = tmp_path / "candidates.json"
+    local_repo = _create_local_git_repository(tmp_path)
+    llm_fixture_path = _write_llm_fixture(
+        tmp_path,
+        [
+            {
+                "project_summary": "A fixture repository that exercises Minakeep publication.",
+                "project_type": "fixture repository",
+                "key_capabilities": [
+                    "produces a retained note before publication",
+                    "marks the repository introduced after a successful publish",
+                ],
+                "evidence_highlights": [
+                    {
+                        "claim": "The repository includes README and source evidence.",
+                        "evidence_paths": ["README.md", "src/main.py"],
+                    }
+                ],
+                "risks_or_unknowns": [
+                    "The fixture is intentionally narrow and exists for deterministic coverage."
+                ],
+            },
+            {
+                "title": "Fixture Repo Publishes a Private Minakeep Note",
+                "markdown_body": _build_valid_markdown_body(local_repo.as_uri()),
+            },
+        ],
+    )
+    minakeep_fixture_path = _write_minakeep_fixture(
+        tmp_path,
+        [
+            {
+                "note": {
+                    "id": "note-123",
+                    "isPublished": False,
+                },
+                "ownerUrl": "https://notes.example.com/@owner/note-123",
+                "publicUrl": None,
+            }
+        ],
+    )
+    _set_env(monkeypatch, tmp_path, config_path, llm_base=llm_fixture_path.as_uri())
+    monkeypatch.setenv("SITE_URL", minakeep_fixture_path.as_uri())
+
+    init_result = runner.invoke(app, ["init", "--config", str(config_path)])
+    assert init_result.exit_code == 0
+    candidates_file.write_text(
+        json.dumps(
+            [
+                {
+                    "full_name": "owner/fixture",
+                    "repo_url": local_repo.as_uri(),
+                    "rank": 1,
+                },
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    try:
+        start_result = runner.invoke(app, ["start", "--config", str(config_path)])
+        assert start_result.exit_code == 0
+        _wait_until(pid_file.exists)
+
+        trigger_result = runner.invoke(
+            app,
+            [
+                "trigger",
+                "--config",
+                str(config_path),
+                "--candidates-file",
+                str(candidates_file),
+            ],
+        )
+        assert trigger_result.exit_code == 0
+        assert "published Minakeep note for owner/fixture" in trigger_result.stdout
+
+        settings = load_settings(config_path)
+        store = SqliteStore(settings.database_path)
+        runs = store.list_runs(limit=5)
+        repository = store.get_repository("owner/fixture")
+        status_result = runner.invoke(app, ["status", "--config", str(config_path)])
+        history_result = runner.invoke(app, ["history", "--config", str(config_path)])
+
+        assert status_result.exit_code == 0
+        assert "published" in status_result.stdout
+        assert "minakeep-publication" in status_result.stdout
+        assert history_result.exit_code == 0
+        assert "published note id: note-123" in history_result.stdout
+        assert len(runs) == 1
+        assert runs[0].status == "published"
+        assert runs[0].note_path is not None
+        assert runs[0].published_note_id == "note-123"
+        assert runs[0].published_owner_url == "https://notes.example.com/@owner/note-123"
+        assert repository is not None
+        assert repository.introduced_at is not None
+        assert repository.last_published_note_id == "note-123"
+        assert _read_minakeep_fixture_requests(minakeep_fixture_path) == [
+            {
+                "path": "/api/open/notes",
+                "api_key_supplied": True,
+                "payload": {
+                    "title": "Fixture Repo Publishes a Private Minakeep Note",
+                    "markdown": _build_valid_markdown_body(local_repo.as_uri()).rstrip(),
+                },
+            }
+        ]
+    finally:
+        stop_result = runner.invoke(app, ["stop", "--config", str(config_path)])
+        assert stop_result.exit_code == 0
+        _wait_until(lambda: not pid_file.exists())
+
+
+@pytest.mark.e2e
+def test_trigger_real_run_failure_does_not_mark_repository_introduced(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "config" / "mghtrend.toml"
+    pid_file = tmp_path / "runtime" / "mghtrend.pid"
+    candidates_file = tmp_path / "candidates.json"
+    local_repo = _create_local_git_repository(tmp_path)
+    llm_fixture_path = _write_llm_fixture(
+        tmp_path,
+        [
+            {
+                "project_summary": "A fixture repository that exercises Minakeep failure.",
+                "project_type": "fixture repository",
+                "key_capabilities": [
+                    "produces a retained note before publication fails",
+                    "keeps repository history unintroduced after retry exhaustion",
+                ],
+                "evidence_highlights": [
+                    {
+                        "claim": "The repository includes README and source evidence.",
+                        "evidence_paths": ["README.md", "src/main.py"],
+                    }
+                ],
+                "risks_or_unknowns": [
+                    "The fixture is intentionally narrow and exists for deterministic coverage."
+                ],
+            },
+            {
+                "title": "Fixture Repo Fails Minakeep Publication",
+                "markdown_body": _build_valid_markdown_body(local_repo.as_uri()),
+            },
+        ],
+    )
+    minakeep_fixture_path = _write_minakeep_fixture(
+        tmp_path,
+        [
+            {"fixture_error": "fixture publication failure 1"},
+            {"fixture_error": "fixture publication failure 2"},
+            {"fixture_error": "fixture publication failure 3"},
+        ],
+    )
+    _set_env(monkeypatch, tmp_path, config_path, llm_base=llm_fixture_path.as_uri())
+    monkeypatch.setenv("SITE_URL", minakeep_fixture_path.as_uri())
+
+    init_result = runner.invoke(app, ["init", "--config", str(config_path)])
+    assert init_result.exit_code == 0
+    candidates_file.write_text(
+        json.dumps(
+            [
+                {
+                    "full_name": "owner/fixture",
+                    "repo_url": local_repo.as_uri(),
+                    "rank": 1,
+                },
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    try:
+        start_result = runner.invoke(app, ["start", "--config", str(config_path)])
+        assert start_result.exit_code == 0
+        _wait_until(pid_file.exists)
+
+        trigger_result = runner.invoke(
+            app,
+            [
+                "trigger",
+                "--config",
+                str(config_path),
+                "--candidates-file",
+                str(candidates_file),
+            ],
+        )
+        assert trigger_result.exit_code == 2
+        assert (
+            _compact_output(
+                "Minakeep publication failed after 3 attempt(s): fixture publication failure 3"
+            )
+            in _compact_output(trigger_result.stdout)
+        )
+
+        settings = load_settings(config_path)
+        store = SqliteStore(settings.database_path)
+        runs = store.list_runs(limit=5)
+        repository = store.get_repository("owner/fixture")
+        status_result = runner.invoke(app, ["status", "--config", str(config_path)])
+
+        assert status_result.exit_code == 0
+        assert "failed" in status_result.stdout
+        assert "minakeep-publication" in status_result.stdout
+        assert len(runs) == 1
+        assert runs[0].status == "failed"
+        assert runs[0].note_path is not None
+        assert runs[0].published_note_id is None
+        assert runs[0].error_message == (
+            "Minakeep publication failed after 3 attempt(s): fixture publication failure 3"
+        )
+        assert repository is not None
+        assert repository.introduced_at is None
+        assert repository.last_published_note_id is None
+        assert len(_read_minakeep_fixture_requests(minakeep_fixture_path)) == 3
+    finally:
+        stop_result = runner.invoke(app, ["stop", "--config", str(config_path)])
+        assert stop_result.exit_code == 0
+        _wait_until(lambda: not pid_file.exists())
 
 
 @pytest.mark.e2e

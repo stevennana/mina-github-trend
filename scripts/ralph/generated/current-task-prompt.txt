@@ -3,17 +3,20 @@ Read the following repository documents before making changes:
 - ARCHITECTURE.md
 - docs/CLI_SURFACE.md
 - docs/product-specs/minakeep-publishing-run-history.md
-- docs/exec-plans/active/023-minakeep-publishing-run-history-foundation.md
+- docs/exec-plans/active/024-minakeep-publishing-run-history-first-vertical-slice.md
 
-Current task id: 023-minakeep-publishing-run-history-foundation
-Current task title: Minakeep publishing and run history: Foundation
+Current task id: 024-minakeep-publishing-run-history-first-vertical-slice
+Current task title: Minakeep publishing and run history: First Vertical Slice
 
 Objective:
-Prepare the minimum foundation needed to deliver the first minakeep publishing and run history slice without broadening into the full feature.
+Implement the first promotion-ready minakeep publishing and run history slice.
 
 Scope:
-- establish the minimum implementation and repo wiring needed for the first minakeep publishing and run history slice
-- prepare the repo contracts, docs, and checks needed to deliver the first minakeep publishing and run history path safely
+- build a publisher request for `POST /api/open/notes` using `title`, `markdown`, and optional `isPublished` only
+- read `API_KEY` and `SITE_URL` from the configuration layer without committing them to tracked files
+- create private Minakeep notes by default on real runs and skip remote publication on dry-runs
+- persist note id, owner URL, public URL, run metadata, repository history, and final errors
+- mark repositories as introduced only after successful publication
 
 Out of scope:
 - unrelated feature fronts
@@ -21,14 +24,14 @@ Out of scope:
 - other planned minakeep publishing and run history slices outside this task
 
 Exit criteria:
-1. The minimum enabling work for the first minakeep publishing and run history slice is in place.
-2. The task's required checks pass.
+1. successful publication records the repository as introduced
+2. failed publication does not mark the repository as introduced
+3. The task's required checks pass.
 
 Required checks:
 - make verify
 
 Evaluator notes:
-Promote only when the minimum enabling work for minakeep publishing and run history is actually in place.
 Promote only when the minakeep publishing and run history behavior works end-to-end in substance.
 
 Required repository artifacts for this task:

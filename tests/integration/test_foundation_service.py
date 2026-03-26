@@ -11,6 +11,7 @@ import pytest
 from mghtrend.application.discovery import DiscoverySelectionService
 from mghtrend.application.editorial import EditorialArtifactService
 from mghtrend.application.foundation import FoundationService
+from mghtrend.application.publication import PublicationService
 from mghtrend.application.workspace import (
     MANAGED_WORKSPACE_MARKER,
     WorkspaceInspectionService,
@@ -26,6 +27,7 @@ from mghtrend.domain.editorial import (
     RetainedEditorialArtifact,
     StructuredEditorialAnalysis,
 )
+from mghtrend.domain.publication import MinakeepPublicationRequest, PublishedMinakeepNote
 from mghtrend.domain.runtime import RunRecord, RuntimeSnapshot, utc_now
 from mghtrend.domain.workspace import StaticRepositoryEvidence, WorkspaceInspectionResult
 from mghtrend.infrastructure.github_trending import parse_trending_repositories
@@ -153,6 +155,25 @@ class FakeEditorialRetainer:
                 markdown_body=_build_valid_markdown_body(candidate.repo_url),
                 body_word_count=615,
             ),
+        )
+
+
+class FakePublicationPort:
+    def __init__(self, *, fail_times: int = 0) -> None:
+        self.fail_times = fail_times
+        self.calls = 0
+        self.requests: list[dict[str, object]] = []
+
+    def publish(self, request: MinakeepPublicationRequest) -> PublishedMinakeepNote:
+        self.calls += 1
+        self.requests.append(request.to_payload())
+        if self.calls <= self.fail_times:
+            raise RuntimeError(f"fixture publication failure {self.calls}")
+        return PublishedMinakeepNote(
+            note_id="note-123",
+            owner_url="https://notes.example.com/@owner/note-123",
+            public_url=None,
+            is_published=False,
         )
 
 
@@ -992,6 +1013,226 @@ def test_worker_trigger_retains_editorial_artifacts_for_local_candidate_and_clea
     assert snapshot.message == "Editorial artifacts retained for owner/fixture."
     assert len(_read_llm_fixture_requests(llm_fixture_path)) == 2
     assert not any(settings.service.workspace_root.iterdir())
+
+
+@pytest.mark.integration
+def test_worker_trigger_publishes_note_and_marks_repository_introduced(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "config.toml"
+    config_path.write_text("", encoding="utf-8")
+    local_repo = _create_local_git_repository(tmp_path)
+    llm_fixture_path = _write_llm_fixture(
+        tmp_path,
+        [
+            {
+                "project_summary": "A repository fixture that exercises publication success.",
+                "project_type": "fixture repository",
+                "key_capabilities": [
+                    "produces a retained note before publication",
+                    "marks the repository introduced only after Minakeep succeeds",
+                ],
+                "evidence_highlights": [
+                    {
+                        "claim": "The fixture contains README and source evidence.",
+                        "evidence_paths": ["README.md", "src/main.py"],
+                    }
+                ],
+                "risks_or_unknowns": [
+                    "The fixture exists to keep publication coverage deterministic."
+                ],
+            },
+            {
+                "title": "Fixture Repo Publishes a Private Minakeep Note",
+                "markdown_body": _build_valid_markdown_body(local_repo.as_uri()),
+            },
+        ],
+    )
+    monkeypatch.setenv("LLM_BASE", llm_fixture_path.as_uri())
+    monkeypatch.setenv("TOKEN", "secret-token")
+    monkeypatch.setenv("MODEL", "gpt-test")
+    monkeypatch.setenv("SITE_URL", "https://notes.example.com")
+    monkeypatch.setenv("API_KEY", "secret-key")
+
+    settings = load_settings(config_path)
+    settings.service.data_dir = tmp_path / "data"
+    settings.service.workspace_root = tmp_path / "workspaces"
+    settings.service.artifacts_dir = tmp_path / "artifacts"
+    store = SqliteStore(settings.database_path)
+    discovery_service = DiscoverySelectionService(store)
+    publication_port = FakePublicationPort()
+    publication_service = PublicationService(settings, publisher=publication_port)
+    snapshot = RuntimeSnapshot(
+        status="idle",
+        current_step="discovery-selection",
+        message="ready",
+    )
+    store.save_snapshot(snapshot)
+
+    def update_snapshot(**changes: object) -> RuntimeSnapshot:
+        nonlocal snapshot
+        payload = snapshot.to_dict()
+        payload.update(changes)
+        snapshot = RuntimeSnapshot.from_dict(payload)
+        store.save_snapshot(snapshot)
+        return snapshot
+
+    response = _run_discovery_selection(
+        {
+            "command": "trigger",
+            "candidates": [
+                {
+                    "full_name": "owner/fixture",
+                    "repo_url": local_repo.as_uri(),
+                    "rank": 1,
+                }
+            ],
+        },
+        settings=settings,
+        store=store,
+        discovery_service=discovery_service,
+        update_snapshot=update_snapshot,
+        note_publisher=publication_service,
+    )
+    runs = store.list_runs(limit=5)
+    repository = store.get_repository("owner/fixture")
+
+    assert response["ok"] is True
+    assert "published Minakeep note for owner/fixture" in str(response["message"])
+    assert response["publication"] == {
+        "note_id": "note-123",
+        "owner_url": "https://notes.example.com/@owner/note-123",
+        "public_url": None,
+        "is_published": False,
+    }
+    assert len(runs) == 1
+    assert runs[0].status == "published"
+    assert runs[0].note_path is not None
+    assert runs[0].published_note_id == "note-123"
+    assert runs[0].published_owner_url == "https://notes.example.com/@owner/note-123"
+    assert runs[0].published_public_url is None
+    assert repository is not None
+    assert repository.introduced_at is not None
+    assert repository.last_published_run_id == runs[0].run_id
+    assert repository.last_published_note_id == "note-123"
+    assert publication_port.requests == [
+        {
+            "title": "Fixture Repo Publishes a Private Minakeep Note",
+            "markdown": _build_valid_markdown_body(local_repo.as_uri()).rstrip(),
+        }
+    ]
+    assert snapshot.current_step == "minakeep-publication"
+    assert snapshot.last_run_status == "published"
+    assert snapshot.message == "Minakeep publication completed for owner/fixture."
+
+
+@pytest.mark.integration
+def test_worker_trigger_does_not_mark_repository_introduced_when_publication_fails(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "config.toml"
+    config_path.write_text("", encoding="utf-8")
+    local_repo = _create_local_git_repository(tmp_path)
+    llm_fixture_path = _write_llm_fixture(
+        tmp_path,
+        [
+            {
+                "project_summary": "A repository fixture that exercises publication failure.",
+                "project_type": "fixture repository",
+                "key_capabilities": [
+                    "retains a note before publication fails",
+                    "keeps repository history unintroduced after retry exhaustion",
+                ],
+                "evidence_highlights": [
+                    {
+                        "claim": "The fixture contains README and source evidence.",
+                        "evidence_paths": ["README.md", "src/main.py"],
+                    }
+                ],
+                "risks_or_unknowns": [
+                    "The fixture exists to prove the non-introduction failure path."
+                ],
+            },
+            {
+                "title": "Fixture Repo Fails Minakeep Publication",
+                "markdown_body": _build_valid_markdown_body(local_repo.as_uri()),
+            },
+        ],
+    )
+    monkeypatch.setenv("LLM_BASE", llm_fixture_path.as_uri())
+    monkeypatch.setenv("TOKEN", "secret-token")
+    monkeypatch.setenv("MODEL", "gpt-test")
+    monkeypatch.setenv("SITE_URL", "https://notes.example.com")
+    monkeypatch.setenv("API_KEY", "secret-key")
+
+    settings = load_settings(config_path)
+    settings.service.data_dir = tmp_path / "data"
+    settings.service.workspace_root = tmp_path / "workspaces"
+    settings.service.artifacts_dir = tmp_path / "artifacts"
+    settings.publisher.max_retries = 3
+    store = SqliteStore(settings.database_path)
+    discovery_service = DiscoverySelectionService(store)
+    publication_port = FakePublicationPort(fail_times=3)
+    publication_service = PublicationService(settings, publisher=publication_port)
+    snapshot = RuntimeSnapshot(
+        status="idle",
+        current_step="discovery-selection",
+        message="ready",
+    )
+    store.save_snapshot(snapshot)
+
+    def update_snapshot(**changes: object) -> RuntimeSnapshot:
+        nonlocal snapshot
+        payload = snapshot.to_dict()
+        payload.update(changes)
+        snapshot = RuntimeSnapshot.from_dict(payload)
+        store.save_snapshot(snapshot)
+        return snapshot
+
+    response = _run_discovery_selection(
+        {
+            "command": "trigger",
+            "candidates": [
+                {
+                    "full_name": "owner/fixture",
+                    "repo_url": local_repo.as_uri(),
+                    "rank": 1,
+                }
+            ],
+        },
+        settings=settings,
+        store=store,
+        discovery_service=discovery_service,
+        update_snapshot=update_snapshot,
+        note_publisher=publication_service,
+    )
+    runs = store.list_runs(limit=5)
+    repository = store.get_repository("owner/fixture")
+
+    assert response["ok"] is False
+    assert (
+        "Minakeep publication failed after 3 attempt(s): fixture publication failure 3"
+        in str(response["message"])
+    )
+    assert len(runs) == 1
+    assert runs[0].status == "failed"
+    assert runs[0].note_path is not None
+    assert runs[0].published_note_id is None
+    assert runs[0].error_message == (
+        "Minakeep publication failed after 3 attempt(s): fixture publication failure 3"
+    )
+    assert repository is not None
+    assert repository.introduced_at is None
+    assert repository.last_published_note_id is None
+    assert publication_port.calls == 3
+    assert snapshot.current_step == "minakeep-publication"
+    assert snapshot.last_run_status == "failed"
+    assert snapshot.message == "Minakeep publication failed for owner/fixture."
+    assert snapshot.last_error == (
+        "Minakeep publication failed after 3 attempt(s): fixture publication failure 3"
+    )
 
 
 @pytest.mark.integration

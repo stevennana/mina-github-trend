@@ -14,10 +14,12 @@ from uuid import uuid4
 from mghtrend.application.discovery import DiscoverySelectionService
 from mghtrend.application.editorial import EditorialArtifactService
 from mghtrend.application.foundation import FoundationService
+from mghtrend.application.publication import PublicationService
 from mghtrend.application.workspace import WorkspaceInspectionService
 from mghtrend.config import Settings, load_settings
 from mghtrend.domain.discovery import TrendingCandidate, TrendingFetchMetadata, TrendingPage
-from mghtrend.domain.editorial import EditorialRetentionResult
+from mghtrend.domain.editorial import EditorialRetentionResult, GeneratedEditorialNote
+from mghtrend.domain.publication import PublishedMinakeepNote
 from mghtrend.domain.runtime import RunRecord, RuntimeSnapshot, utc_now
 from mghtrend.domain.workspace import WorkspaceInspectionResult
 from mghtrend.infrastructure.control_socket import ControlSocketServer
@@ -121,6 +123,10 @@ class EditorialRetainer(Protocol):
     ) -> EditorialRetentionResult: ...
 
 
+class NotePublisher(Protocol):
+    def publish_note(self, note: GeneratedEditorialNote) -> PublishedMinakeepNote: ...
+
+
 def _fetch_metadata_payload(metadata: TrendingFetchMetadata | None) -> dict[str, object] | None:
     return metadata.to_dict() if metadata is not None else None
 
@@ -144,13 +150,14 @@ def _run_discovery_selection(
     parser: TrendingParser | None = None,
     workspace_inspector: WorkspaceInspector | None = None,
     editorial_retainer: EditorialRetainer | None = None,
+    note_publisher: NotePublisher | None = None,
 ) -> dict[str, object]:
     try:
         injected_candidates = _load_trigger_candidates(payload)
     except (KeyError, TypeError, ValueError) as exc:
         return {"ok": False, "message": f"Invalid trigger candidates: {exc}"}
 
-    dry_run = bool(payload.get("dry_run", False))
+    dry_run = bool(payload.get("dry_run", False)) or settings.publisher.dry_run
     run_id = f"manual-{uuid4().hex[:12]}"
     started_at = utc_now()
     fetch_metadata: TrendingFetchMetadata | None = None
@@ -355,31 +362,127 @@ def _run_discovery_selection(
             "inspection": inspection.to_dict(),
         }
 
-    run_status = "artifact-retained"
+    if dry_run or not settings.publisher.enabled:
+        run_status = "artifact-retained"
+        store.append_run(
+            RunRecord(
+                run_id=run_id,
+                trigger_type="manual-dry-run" if dry_run else "manual",
+                status=run_status,
+                started_at=started_at,
+                ended_at=finished_at,
+                selected_repo=selected.full_name,
+                selected_rank=selected.rank,
+                note_path=retention.retained_artifact.paths.note_path,
+            )
+        )
+        update_snapshot(
+            status="idle",
+            current_step="editorial-artifacts",
+            current_run_id=None,
+            current_repo=None,
+            last_run_status=run_status,
+            last_error=None,
+            message=f"Editorial artifacts retained for {selected.full_name}.",
+        )
+        return {
+            "ok": True,
+            "message": f"Trigger accepted; retained editorial artifacts for {selected.full_name}.",
+            "fetch": _fetch_metadata_payload(fetch_metadata),
+            "decision": {
+                "reason": decision.reason,
+                "selected": selected.to_dict(),
+                "skipped_full_names": list(decision.skipped_full_names),
+            },
+            "inspection": inspection.to_dict(),
+            "editorial": retention.to_dict(),
+        }
+
+    update_snapshot(
+        status="running",
+        current_step="minakeep-publication",
+        current_run_id=run_id,
+        current_repo=selected.full_name,
+        message=f"Publishing {selected.full_name} to Minakeep.",
+        last_error=None,
+    )
+    published_at = utc_now()
+    try:
+        publication = (note_publisher or PublicationService(settings)).publish_note(retention.note)
+    except Exception as exc:  # pragma: no cover - defensive
+        error_message = str(exc)
+        store.append_run(
+            RunRecord(
+                run_id=run_id,
+                trigger_type="manual",
+                status="failed",
+                started_at=started_at,
+                ended_at=published_at,
+                selected_repo=selected.full_name,
+                selected_rank=selected.rank,
+                note_path=retention.retained_artifact.paths.note_path,
+                error_message=error_message,
+            )
+        )
+        update_snapshot(
+            status="idle",
+            current_step="minakeep-publication",
+            current_run_id=None,
+            current_repo=None,
+            last_run_status="failed",
+            last_error=error_message,
+            message=f"Minakeep publication failed for {selected.full_name}.",
+        )
+        logging.exception("Minakeep publication failed for %s", selected.full_name)
+        return {
+            "ok": False,
+            "message": f"Minakeep publication failed: {error_message}",
+            "fetch": _fetch_metadata_payload(fetch_metadata),
+            "decision": {
+                "reason": decision.reason,
+                "selected": selected.to_dict(),
+                "skipped_full_names": list(decision.skipped_full_names),
+            },
+            "inspection": inspection.to_dict(),
+            "editorial": retention.to_dict(),
+        }
+
+    store.mark_repository_introduced(
+        selected.full_name,
+        introduced_at=published_at,
+        run_id=run_id,
+        note_id=publication.note_id,
+        owner_url=publication.owner_url,
+        public_url=publication.public_url,
+    )
+    run_status = "published"
     store.append_run(
         RunRecord(
             run_id=run_id,
-            trigger_type="manual-dry-run" if dry_run else "manual",
+            trigger_type="manual",
             status=run_status,
             started_at=started_at,
-            ended_at=finished_at,
+            ended_at=published_at,
             selected_repo=selected.full_name,
             selected_rank=selected.rank,
             note_path=retention.retained_artifact.paths.note_path,
+            published_note_id=publication.note_id,
+            published_owner_url=publication.owner_url,
+            published_public_url=publication.public_url,
         )
     )
     update_snapshot(
         status="idle",
-        current_step="editorial-artifacts",
+        current_step="minakeep-publication",
         current_run_id=None,
         current_repo=None,
         last_run_status=run_status,
         last_error=None,
-        message=f"Editorial artifacts retained for {selected.full_name}.",
+        message=f"Minakeep publication completed for {selected.full_name}.",
     )
     return {
         "ok": True,
-        "message": f"Trigger accepted; retained editorial artifacts for {selected.full_name}.",
+        "message": f"Trigger accepted; published Minakeep note for {selected.full_name}.",
         "fetch": _fetch_metadata_payload(fetch_metadata),
         "decision": {
             "reason": decision.reason,
@@ -388,6 +491,7 @@ def _run_discovery_selection(
         },
         "inspection": inspection.to_dict(),
         "editorial": retention.to_dict(),
+        "publication": publication.to_dict(),
     }
 
 

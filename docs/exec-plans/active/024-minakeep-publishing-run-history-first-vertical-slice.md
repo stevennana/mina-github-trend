@@ -5,7 +5,7 @@
   "id": "024-minakeep-publishing-run-history-first-vertical-slice",
   "title": "Minakeep publishing and run history: First Vertical Slice",
   "order": 24,
-  "status": "queued",
+  "status": "active",
   "next_task_on_success": "025-minakeep-publishing-run-history-acceptance-and-edge-coverage",
   "prompt_docs": [
     "AGENTS.md",
@@ -60,3 +60,6 @@ Promote only when the minakeep publishing and run history behavior works end-to-
 
 - Start here. Append timestamped progress notes as work lands.
 - Note when existing partial implementations were found and reused instead of replaced.
+- 2026-03-26T18:58:47.088Z: restored as current task after 023-minakeep-publishing-run-history-foundation promotion.
+- 2026-03-27T04:12:05+0900: reused the existing publication contracts, config env loading, SQLite publication fields, repository introduction tracking, and CLI history surface instead of replacing them; added the first live Minakeep publication path with private-by-default requests, dry-run publication skipping, persisted run/repository publication metadata, and introduction marking only after successful publication.
+- 2026-03-27T04:12:05+0900: added unit, integration, and daemon-backed CLI E2E coverage for exact publisher request shape, retry exhaustion, successful introduction persistence, and failure without repository introduction; `UV_CACHE_DIR=$PWD/.uv-cache make verify` passed.
