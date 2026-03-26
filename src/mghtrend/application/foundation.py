@@ -11,6 +11,7 @@ from croniter import croniter
 
 from mghtrend.config import Settings, default_config_text
 from mghtrend.domain.runtime import RuntimeSnapshot, utc_now
+from mghtrend.infrastructure.control_socket import control_endpoint_files
 from mghtrend.infrastructure.sqlite_store import SqliteStore
 
 
@@ -199,12 +200,15 @@ class FoundationService:
     def cleanup_stale_runtime_files(self) -> list[Path]:
         removed: list[Path] = []
         for path in (
-            self.settings.socket_path,
+            *control_endpoint_files(self.settings.socket_path),
             self.settings.pid_file,
             self.settings.heartbeat_file,
         ):
             if path.exists():
-                path.unlink()
+                if path.is_dir():
+                    shutil.rmtree(path)
+                else:
+                    path.unlink()
                 removed.append(path)
         return removed
 

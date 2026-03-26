@@ -273,7 +273,10 @@ def _serve_daemon(settings: Settings, service: FoundationService) -> int:
 
     try:
         if control_context is not None:
-            logging.info("Daemon control socket ready at %s", settings.socket_path)
+            logging.info(
+                "Daemon control endpoint ready at %s",
+                control_context.endpoint_description,
+            )
         while not stop_event.is_set():
             if control_context is not None:
                 control_context.serve_once()

@@ -18,7 +18,7 @@ from rich.table import Table
 from mghtrend.application.foundation import FoundationService
 from mghtrend.config import Settings, load_settings
 from mghtrend.domain.runtime import RuntimeSnapshot
-from mghtrend.infrastructure.control_socket import send_command
+from mghtrend.infrastructure.control_socket import control_endpoint_files, send_command
 from mghtrend.worker.main import run_worker
 
 app = typer.Typer(
@@ -65,8 +65,6 @@ def _latest_log_file(settings: Settings) -> Path | None:
 
 
 def _daemon_response(settings: Settings, command: dict[str, object]) -> dict[str, object] | None:
-    if not settings.socket_path.exists():
-        return None
     try:
         return send_command(settings.socket_path, command)
     except OSError:
@@ -129,7 +127,9 @@ def _reconcile_stale_runtime_state(
     service: FoundationService,
 ) -> RuntimeSnapshot:
     pid_running = _pid_running(settings)
-    runtime_files_exist = settings.pid_file.exists() or settings.socket_path.exists()
+    runtime_files_exist = settings.pid_file.exists() or any(
+        path.exists() for path in control_endpoint_files(settings.socket_path)
+    )
     snapshot = service.store.load_snapshot()
     if pid_running:
         return snapshot

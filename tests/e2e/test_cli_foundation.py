@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import signal
 import subprocess
@@ -129,6 +130,73 @@ def test_background_daemon_lifecycle(
     stopped_result = runner.invoke(app, ["status", "--config", str(config_path)])
     assert stopped_result.exit_code == 0
     assert "stopped" in stopped_result.stdout
+
+
+@pytest.mark.e2e
+def test_trigger_with_candidates_file_reaches_daemon_and_persists_selection_history(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "config" / "mghtrend.toml"
+    pid_file = tmp_path / "runtime" / "mghtrend.pid"
+    candidates_file = tmp_path / "candidates.json"
+    _set_env(monkeypatch, tmp_path, config_path)
+
+    init_result = runner.invoke(app, ["init", "--config", str(config_path)])
+    assert init_result.exit_code == 0
+    candidates_file.write_text(
+        json.dumps(
+            [
+                {
+                    "full_name": "owner/alpha",
+                    "repo_url": "https://github.com/owner/alpha",
+                    "rank": 1,
+                },
+                {
+                    "full_name": "owner/bravo",
+                    "repo_url": "https://github.com/owner/bravo",
+                    "rank": 2,
+                },
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    try:
+        start_result = runner.invoke(app, ["start", "--config", str(config_path)])
+        assert start_result.exit_code == 0
+        _wait_until(pid_file.exists)
+
+        trigger_result = runner.invoke(
+            app,
+            [
+                "trigger",
+                "--config",
+                str(config_path),
+                "--dry-run",
+                "--candidates-file",
+                str(candidates_file),
+            ],
+        )
+        assert trigger_result.exit_code == 0
+        assert "selected owner/alpha at rank 1" in trigger_result.stdout
+
+        history_result = runner.invoke(app, ["history", "--config", str(config_path)])
+        assert history_result.exit_code == 0
+        assert "Run history" in history_result.stdout
+        assert "manual-dry-run" in history_result.stdout
+        assert "selected" in history_result.stdout
+        assert "owner/alpha" in history_result.stdout
+
+        status_result = runner.invoke(app, ["status", "--config", str(config_path)])
+        assert status_result.exit_code == 0
+        assert "idle" in status_result.stdout
+        assert "selected" in status_result.stdout
+        assert "bootstrap-foundation" in status_result.stdout
+    finally:
+        stop_result = runner.invoke(app, ["stop", "--config", str(config_path)])
+        assert stop_result.exit_code == 0
+        _wait_until(lambda: not pid_file.exists())
 
 
 @pytest.mark.e2e

@@ -38,8 +38,8 @@ Required commands for this task:
 - make verify
 
 Previous known gaps from the last evaluation:
-- Add a substantive integration or E2E proof that uses `DiscoverySelectionService` with the SQLite-backed store, so repository observation persistence and introduced-repository suppression are validated as one end-to-end foundation flow rather than as isolated pieces.
-- Provide repo wiring that demonstrates discovery/selection behavior in substance; the current daemon path still returns that repository processing is intentionally not implemented yet (`src/mghtrend/worker/main.py:104-118`).
+- Add deterministic end-to-end proof for the real operator-facing foundation path, specifically `mghtrend trigger --candidates-file ...` against a running daemon, verifying the CLI/socket handoff and persisted selection result.
+- Demonstrate the trending discovery/selection foundation behavior end-to-end in substance, not only via a direct helper-level integration test.
 
 
 
