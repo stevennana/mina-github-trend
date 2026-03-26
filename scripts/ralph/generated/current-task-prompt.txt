@@ -42,7 +42,8 @@ Required commands for this task:
 - make worker-smoke
 
 Previous known gaps from the last evaluation:
-- none
+- Exit criterion 1 is not satisfied in substance: there is no end-to-end proof here that the container can start with the mounted volumes and expose the same daemon CLI surface inside the running container.
+- Exit criterion 2 is not satisfied: the operator docs claim bare `mghtrend` commands work via `docker compose exec app mghtrend ...`, but the image only clearly supports `uv run mghtrend ...`; the Dockerfile does not add the project virtualenv to `PATH`.
 
 
 

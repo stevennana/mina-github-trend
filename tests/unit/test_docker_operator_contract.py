@@ -13,7 +13,9 @@ def test_dockerfile_uses_locked_dependencies_and_exposes_cli_entrypoint() -> Non
     assert "apt-get install -y --no-install-recommends git" in content
     assert 'COPY pyproject.toml uv.lock README.md ./' in content
     assert "RUN uv sync --frozen --no-dev" in content
-    assert 'ENTRYPOINT ["uv", "run", "mghtrend"]' in content
+    assert 'ENV VIRTUAL_ENV=/app/.venv \\' in content
+    assert 'PATH="/app/.venv/bin:$PATH"' in content
+    assert 'ENTRYPOINT ["mghtrend"]' in content
     assert 'CMD ["run"]' in content
     for volume in (
         '"/app/data"',
@@ -80,6 +82,7 @@ def test_operator_docs_match_docker_compose_contract() -> None:
         "docker compose exec app mghtrend status --config /app/config/mghtrend.toml",
         "docker compose exec app mghtrend logs --config /app/config/mghtrend.toml",
         "docker compose exec app mghtrend stop --config /app/config/mghtrend.toml",
+        "docker compose run --rm app run --once --config /app/config/mghtrend.toml",
     ):
         assert command in cli_surface
         assert command in product_spec

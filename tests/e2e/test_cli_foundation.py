@@ -260,6 +260,43 @@ def test_doctor_reports_runtime_paths_under_operator_control(
 
 
 @pytest.mark.e2e
+def test_installed_mghtrend_script_supports_foreground_smoke_with_log_file(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "config" / "mghtrend.toml"
+    log_file = tmp_path / "logs" / "daemon.log"
+    _set_env(monkeypatch, tmp_path, config_path)
+
+    init_result = runner.invoke(app, ["init", "--config", str(config_path)])
+    assert init_result.exit_code == 0
+
+    env = _runtime_env(tmp_path, config_path)
+    script_dir = Path(sys.executable).parent
+    env["PATH"] = f"{script_dir}{os.pathsep}{env['PATH']}"
+
+    result = subprocess.run(
+        [
+            "mghtrend",
+            "run",
+            "--once",
+            "--config",
+            str(config_path),
+            "--log-file",
+            str(log_file),
+        ],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert log_file.exists()
+    assert "Bootstrap smoke completed" in log_file.read_text(encoding="utf-8")
+
+
+@pytest.mark.e2e
 def test_background_daemon_lifecycle(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

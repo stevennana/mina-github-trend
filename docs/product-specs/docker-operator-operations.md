@@ -20,11 +20,14 @@ docker compose up -d app
 docker compose exec app mghtrend status --config /app/config/mghtrend.toml
 docker compose exec app mghtrend logs --config /app/config/mghtrend.toml
 docker compose exec app mghtrend stop --config /app/config/mghtrend.toml
+docker compose run --rm app run --once --config /app/config/mghtrend.toml
 ```
 
+- the image installs `mghtrend` onto the container `PATH`, so `docker compose exec app mghtrend ...` works directly against the running container instead of requiring `uv run`
 - Compose defaults to `mghtrend run --config /app/config/mghtrend.toml --log-file /app/logs/daemon.log` so the same foreground daemon entrypoint used on the host also writes operator-visible file logs inside the mounted `logs/` volume
 - the container image includes `git`, and `doctor` should remain meaningful inside the container by validating writable mounted paths plus runtime prerequisites against `/app/data`, `/app/logs`, `/app/runtime`, `/app/artifacts`, and `/app/workspaces`
 - operators can inspect the same control plane from inside the running container with `docker compose exec app mghtrend status --config /app/config/mghtrend.toml` and `docker compose exec app mghtrend stop --config /app/config/mghtrend.toml`
+- operators can exercise the same one-shot foreground path used by `make worker-smoke` with `docker compose run --rm app run --once --config /app/config/mghtrend.toml`
 
 ## Validation
 - the container can start with mounted volumes and reach the same daemon CLI surface

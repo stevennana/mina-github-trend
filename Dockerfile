@@ -21,7 +21,10 @@ COPY config/mghtrend.toml.example ./config/mghtrend.toml.example
 
 RUN uv sync --frozen --no-dev
 
+ENV VIRTUAL_ENV=/app/.venv \
+    PATH="/app/.venv/bin:$PATH"
+
 VOLUME ["/app/data", "/app/logs", "/app/runtime", "/app/artifacts", "/app/workspaces"]
 
-ENTRYPOINT ["uv", "run", "mghtrend"]
+ENTRYPOINT ["mghtrend"]
 CMD ["run"]
