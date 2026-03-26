@@ -14,7 +14,7 @@ An operator runs the service directly on the host or through Docker Compose.
 - keep `doctor`, `worker-smoke`, and logged runtime behavior meaningful inside and outside containers
 
 ## Docker Operator Commands
-Before running these commands, create the host config file with `cp config/mghtrend.toml.example config/mghtrend.toml` or `uv run mghtrend init --config config/mghtrend.toml`. Compose bind-mounts that host file into the container at `/app/config/mghtrend.toml`; it is not baked into the image.
+Before running these commands, create the host config file with `cp config/mghtrend.toml.example config/mghtrend.toml` or `uv run mghtrend init --config config/mghtrend.toml`. Compose bind-mounts the host `config/` directory into `/app/config`; `mghtrend.toml` is not baked into the image.
 
 ```text
 docker compose build app
@@ -27,7 +27,8 @@ docker compose run --rm app run --once --config /app/config/mghtrend.toml
 
 - the image installs `mghtrend` onto the container `PATH`, so `docker compose exec app mghtrend ...` works directly against the running container instead of requiring `uv run`
 - Compose defaults to `mghtrend run --config /app/config/mghtrend.toml --log-file /app/logs/daemon.log` so the same foreground daemon entrypoint used on the host also writes operator-visible file logs inside the mounted `logs/` volume
-- `config/mghtrend.toml` is the required host-side Compose prerequisite because the service bind-mounts that exact file into `/app/config/mghtrend.toml`
+- `config/mghtrend.toml` is the required host-side Compose prerequisite because the service reads `/app/config/mghtrend.toml` from the mounted `config/` directory
+- if `config/mghtrend.toml` exists as a directory from an earlier bad bind mount, remove it with `rmdir config/mghtrend.toml` and recreate the file before retrying Compose
 - the container image includes `git`, and `doctor` should remain meaningful inside the container by validating writable mounted paths plus runtime prerequisites against `/app/data`, `/app/logs`, `/app/runtime`, `/app/artifacts`, and `/app/workspaces`
 - operators can inspect the same control plane from inside the running container with `docker compose exec app mghtrend status --config /app/config/mghtrend.toml` and `docker compose exec app mghtrend stop --config /app/config/mghtrend.toml`
 - operators can exercise the same one-shot foreground path used by `make worker-smoke` with `docker compose run --rm app run --once --config /app/config/mghtrend.toml`

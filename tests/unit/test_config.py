@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from mghtrend.config import load_settings
+import pytest
+
+from mghtrend.config import ensure_regular_config_file, load_settings
 
 
 def test_load_settings_merges_toml_and_env(monkeypatch, tmp_path) -> None:
@@ -31,3 +33,11 @@ def test_load_settings_merges_toml_and_env(monkeypatch, tmp_path) -> None:
     assert settings.publisher.site_url == "https://notes.example.com"
     assert settings.redacted_dict()["publisher"]["api_key"] == "***REDACTED***"
     assert settings.redacted_dict()["llm"]["token"] == "***REDACTED***"
+
+
+def test_ensure_regular_config_file_rejects_directory(tmp_path) -> None:
+    config_dir = tmp_path / "config.toml"
+    config_dir.mkdir()
+
+    with pytest.raises(IsADirectoryError):
+        ensure_regular_config_file(config_dir)

@@ -37,7 +37,7 @@ def test_compose_defaults_to_foreground_daemon_with_persistent_mounts() -> None:
         '"/app/logs/daemon.log"]'
     ) in content
     for mapping in (
-        "- ./config/mghtrend.toml:/app/config/mghtrend.toml:ro",
+        "- ./config:/app/config:ro",
         "- ./data:/app/data",
         "- ./logs:/app/logs",
         "- ./runtime:/app/runtime",
@@ -91,12 +91,15 @@ def test_operator_docs_match_docker_compose_contract() -> None:
     prerequisite = (
         "cp config/mghtrend.toml.example config/mghtrend.toml"
     )
-    bind_mount_note = (
-        "config/mghtrend.toml"
-    )
+    bind_mount_note = "config/` directory into `/app/config"
+    cleanup_note = "rmdir config/mghtrend.toml"
 
     assert prerequisite in readme
     assert prerequisite in cli_surface
     assert prerequisite in product_spec
+    assert bind_mount_note in readme
     assert bind_mount_note in cli_surface
     assert bind_mount_note in product_spec
+    assert cleanup_note in readme
+    assert cleanup_note in cli_surface
+    assert cleanup_note in product_spec

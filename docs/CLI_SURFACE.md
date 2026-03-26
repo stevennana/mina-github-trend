@@ -69,6 +69,7 @@ Describe the operator-facing command surface of mina-github-trend so an agent ca
 ## Operator Notes
 - the background daemon and CLI communicate through a Unix domain socket on host installs and inside the container
 - the Docker image installs `mghtrend` onto the container `PATH`, so `docker compose exec app mghtrend ...` reaches the same CLI surface as the host install while Compose still defaults the container command to `run --config /app/config/mghtrend.toml --log-file /app/logs/daemon.log`
+- if `config/mghtrend.toml` ever exists as a directory instead of a file, fix the host setup with `rmdir config/mghtrend.toml` and recreate it before starting Compose
 - when Unix domain sockets are unavailable in a restricted environment, the same control-plane commands may transparently fall back to a local loopback endpoint so operator behavior stays equivalent
 - if the daemon disappears without a graceful shutdown, operator inspection commands surface recovered stale state and the next startup performs runtime/workspace repair automatically
 - real runs create private Minakeep notes by default; a later override path may publish immediately
@@ -77,7 +78,7 @@ Describe the operator-facing command surface of mina-github-trend so an agent ca
 - Docker and host installs should expose the same CLI commands and config semantics
 
 ## Docker Operator Commands
-Before running these commands, create the host config file with `cp config/mghtrend.toml.example config/mghtrend.toml` or `uv run mghtrend init --config config/mghtrend.toml`. Compose bind-mounts that host file into the container at `/app/config/mghtrend.toml`; it is not baked into the image.
+Before running these commands, create the host config file with `cp config/mghtrend.toml.example config/mghtrend.toml` or `uv run mghtrend init --config config/mghtrend.toml`. Compose bind-mounts the host `config/` directory into `/app/config`; `mghtrend.toml` is not baked into the image.
 
 ```text
 docker compose build app
@@ -88,7 +89,7 @@ docker compose exec app mghtrend stop --config /app/config/mghtrend.toml
 docker compose run --rm app run --once --config /app/config/mghtrend.toml
 ```
 
-- `config/mghtrend.toml` is the required host-side Compose prerequisite because the service bind-mounts that exact file into `/app/config/mghtrend.toml`
+- `config/mghtrend.toml` is the required host-side Compose prerequisite because the service reads `/app/config/mghtrend.toml` from the mounted `config/` directory
 - the Compose service mounts `data`, `logs`, `runtime`, `artifacts`, and `workspaces` from the host into `/app/...` so SQLite state, retained artifacts, workspaces, control-plane files, and file logs survive container replacement
 - operators can run `docker compose exec app mghtrend doctor --config /app/config/mghtrend.toml` to verify the mounted paths and in-container prerequisites before or after startup
 - the one-shot container smoke path is `docker compose run --rm app run --once --config /app/config/mghtrend.toml`, which exercises the same foreground daemon entrypoint as host-side `make worker-smoke`

@@ -16,7 +16,7 @@ from rich.panel import Panel
 from rich.table import Table
 
 from mghtrend.application.foundation import FoundationService
-from mghtrend.config import Settings, load_settings
+from mghtrend.config import Settings, ensure_regular_config_file, load_settings
 from mghtrend.domain.runtime import RuntimeSnapshot
 from mghtrend.infrastructure.control_socket import control_endpoint_files, send_command
 from mghtrend.worker.main import run_worker
@@ -53,6 +53,16 @@ def _load_runtime(config: Path | None) -> tuple[Settings, FoundationService]:
     service = FoundationService(settings)
     service.ensure_runtime()
     return settings, service
+
+
+def _require_explicit_config_file(config: Path | None) -> None:
+    if config is None:
+        return
+    try:
+        ensure_regular_config_file(config)
+    except (FileNotFoundError, IsADirectoryError) as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(2) from exc
 
 
 def _render_snapshot(title: str, snapshot: dict[str, object]) -> None:
@@ -200,6 +210,7 @@ def init_app(
 @app.command("validate-config")
 def validate_config(config: Path | None = CONFIG_OPTION) -> None:
     """Validate config syntax, directories, and required runtime secrets."""
+    _require_explicit_config_file(config)
     _, service = _load_runtime(config)
     result = service.validate()
     table = Table(title="Validation")
@@ -220,6 +231,7 @@ def validate_config(config: Path | None = CONFIG_OPTION) -> None:
 @app.command("show-config")
 def show_config(config: Path | None = CONFIG_OPTION) -> None:
     """Show the effective config with secrets redacted."""
+    _require_explicit_config_file(config)
     settings, _ = _load_runtime(config)
     console.print(JSON.from_data(settings.redacted_dict()))
 
@@ -227,6 +239,7 @@ def show_config(config: Path | None = CONFIG_OPTION) -> None:
 @app.command()
 def doctor(config: Path | None = CONFIG_OPTION) -> None:
     """Print the current runtime status."""
+    _require_explicit_config_file(config)
     settings, service = _load_runtime(config)
     report = service.doctor_report()
     result = report["validation"]
@@ -262,6 +275,7 @@ def run(
     log_file: Path | None = LOG_FILE_OPTION,
 ) -> None:
     """Run the daemon in the foreground."""
+    _require_explicit_config_file(config)
     exit_code = run_worker(
         config_path=config,
         serve=not once,
@@ -275,6 +289,7 @@ def run(
 @app.command()
 def start(config: Path | None = CONFIG_OPTION) -> None:
     """Start the background daemon."""
+    _require_explicit_config_file(config)
     settings, service = _load_runtime(config)
     if _daemon_response(settings, {"command": "status"}):
         console.print("[yellow]Daemon is already running.[/yellow]")
@@ -325,6 +340,7 @@ def stop(
     force: bool = FORCE_OPTION,
 ) -> None:
     """Stop the background daemon."""
+    _require_explicit_config_file(config)
     settings, service = _load_runtime(config)
     response = _daemon_response(settings, {"command": "stop"})
     if not force and response:
@@ -364,6 +380,7 @@ def stop(
 @app.command()
 def restart(config: Path | None = CONFIG_OPTION) -> None:
     """Restart the background daemon."""
+    _require_explicit_config_file(config)
     stop(config=config, force=False)
     start(config=config)
 
@@ -371,6 +388,7 @@ def restart(config: Path | None = CONFIG_OPTION) -> None:
 @app.command()
 def status(config: Path | None = CONFIG_OPTION) -> None:
     """Show daemon status."""
+    _require_explicit_config_file(config)
     settings, service = _load_runtime(config)
     snapshot = _load_snapshot_payload(settings, service, command="status")
     _render_snapshot("Daemon status", snapshot)
@@ -379,6 +397,7 @@ def status(config: Path | None = CONFIG_OPTION) -> None:
 @app.command()
 def current(config: Path | None = CONFIG_OPTION) -> None:
     """Show the current daemon step and selected repo if any."""
+    _require_explicit_config_file(config)
     settings, service = _load_runtime(config)
     snapshot = _load_snapshot_payload(settings, service, command="current")
     _render_snapshot("Current activity", snapshot)
@@ -391,6 +410,7 @@ def trigger(
     candidates_file: Path | None = CANDIDATES_FILE_OPTION,
 ) -> None:
     """Request an immediate run from the background daemon."""
+    _require_explicit_config_file(config)
     settings, _ = _load_runtime(config)
     command: dict[str, object] = {"command": "trigger", "dry_run": dry_run}
     if candidates_file is not None:
@@ -415,6 +435,7 @@ def trigger(
 @app.command()
 def cleanup(config: Path | None = CONFIG_OPTION) -> None:
     """Remove stale workspaces and runtime files."""
+    _require_explicit_config_file(config)
     _, service = _load_runtime(config)
     removed_workspaces = service.cleanup_stale_workspaces()
     removed_runtime = service.cleanup_stale_runtime_files()
@@ -433,6 +454,7 @@ def history(
     repo: str | None = REPO_OPTION,
 ) -> None:
     """Show recent run history."""
+    _require_explicit_config_file(config)
     _, service = _load_runtime(config)
     rows = service.store.list_runs(repo=repo)
     if not rows:
@@ -477,6 +499,7 @@ def logs(
     lines: int = LINES_OPTION,
 ) -> None:
     """Print recent daemon logs."""
+    _require_explicit_config_file(config)
     settings, _ = _load_runtime(config)
     log_file = _latest_log_file(settings)
     if log_file is None:

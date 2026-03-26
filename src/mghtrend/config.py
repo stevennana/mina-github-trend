@@ -178,7 +178,27 @@ max_retries = 3
 """
 
 
+def ensure_regular_config_file(config_path: Path, *, allow_missing: bool = False) -> None:
+    if config_path.exists() and config_path.is_dir():
+        raise IsADirectoryError(
+            f"Expected a TOML file at {config_path}, but found a directory. "
+            "Remove it and recreate the file with "
+            "`cp config/mghtrend.toml.example config/mghtrend.toml` "
+            "or `uv run mghtrend init --config config/mghtrend.toml`."
+        )
+    if not allow_missing and not config_path.exists():
+        raise FileNotFoundError(
+            f"Expected a TOML file at {config_path}. "
+            "Create it with `cp config/mghtrend.toml.example config/mghtrend.toml` "
+            "or `uv run mghtrend init --config config/mghtrend.toml`."
+        )
+
+
 def _load_file_payload(config_path: Path) -> dict[str, Any]:
+    if config_path.exists() and config_path.is_dir():
+        raise IsADirectoryError(
+            f"Expected a TOML file at {config_path}, but found a directory."
+        )
     if not config_path.exists():
         return {}
     return tomllib.loads(config_path.read_text(encoding="utf-8"))

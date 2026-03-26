@@ -435,3 +435,26 @@ Worker stalled. Stopping loop for triage.
 - worker-summary: No Docker/CLI implementation changes were needed in this pass. I revalidated the slice, appended fresh evidence to [027-docker-operator-operations-first-vertical-slice.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/exec-plans/active/027-docker-operator-operations-first-vertical-slice.md#L84), and wrote the requested operator handoff summary to [last-result.txt](/Users/stevenna/PycharmProjects/mina-github-trend/state/last-result.txt#L1).
 - evaluator: started
 - evaluator: status=not_done promotion=false Task 027 is not promotion-ready. The committed Dockerfile, Compose contract, docs, and deterministic tests are aligned, and `docker-compose config` resolves the documented foreground daemon command plus the expected bind mounts. But the task still lacks successful end-to-end Docker evidence that the image builds, the container starts with mounted volumes, and the in-container `mghtrend status/logs/stop` operator path works against a live container. The active task log itself repeatedly records that this proof remains blocked and unproven. -> state/artifacts/20260327T065947-027-docker-operator-operations-first-vertical-slice/evaluator.log
+- commit: commit: created
+- promote: Task 027-docker-operator-operations-first-vertical-slice not eligible for promotion.
+- backlog: rendered current=027-docker-operator-operations-first-vertical-slice
+- health: oo!oxxooooxoxooxooooooxxxxxx!xxx
+- cycle: finished
+
+### cycle 2026-03-27T07:11:53+09:00 task=027-docker-operator-operations-first-vertical-slice
+- artifacts: state/artifacts/20260327T071153-027-docker-operator-operations-first-vertical-slice
+- prompt: rendered -> scripts/ralph/generated/current-task-prompt.txt
+- worker: started
+- worker: completed -> state/artifacts/20260327T071153-027-docker-operator-operations-first-vertical-slice/worker.jsonl
+- worker-summary: No implementation changes were needed for task 027 in this pass. I revalidated the existing Docker/operator slice, appended fresh evidence to [027-docker-operator-operations-first-vertical-slice.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/exec-plans/active/027-docker-operator-operations-first-vertical-slice.md#L86), and wrote the requested handoff summary to [last-result.txt](/Users/stevenna/PycharmProjects/mina-github-trend/state/last-result.txt#L1).
+- evaluator: started
+## loop start 2026-03-27T08:06:31+09:00
+
+### cycle 2026-03-27T08:06:32+09:00 task=027-docker-operator-operations-first-vertical-slice
+- artifacts: state/artifacts/20260327T080632-027-docker-operator-operations-first-vertical-slice
+- prompt: rendered -> scripts/ralph/generated/current-task-prompt.txt
+- worker: started
+- worker: completed -> state/artifacts/20260327T080632-027-docker-operator-operations-first-vertical-slice/worker.jsonl
+- worker-summary: Task 027 is implemented in the current worktree. The Docker/operator slice is wired through [docker-compose.yml](/Users/stevenna/PycharmProjects/mina-github-trend/docker-compose.yml#L1), with the foreground daemon command and mounted `/app/config`, `/app/data`, `/app/logs`, `/app/runtime`, `/app/artifacts`, and `/app/workspaces` paths at [docker-compose.yml](/Users/stevenna/PycharmProjects/mina-github-trend/docker-compose.yml#L18). The config-path guard for bad directory-shaped mounts is in [config.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/config.py#L181), and the CLI now enforces that explicit config-file check before operator commands in [app.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/cli/app.py#L58).
+- evaluator: started
+- evaluator: status=done promotion=true Task 027 appears promotion-ready. The committed Docker contract is coherent: the image installs `mghtrend` on PATH, Compose runs the same foreground `run` entrypoint with `--log-file`, and the host mounts cover `/app/config`, `/app/data`, `/app/logs`, `/app/runtime`, `/app/artifacts`, and `/app/workspaces`. The operator docs in `README.md`, `docs/CLI_SURFACE.md`, and `docs/product-specs/docker-operator-operations.md` match that contract, including the host config prerequisite and stale bad-mount recovery step. Deterministic checks show `make verify` and `make worker-smoke` passed, and the active task log includes a recorded live `docker-compose build/up/exec/stop/down` acceptance run that satisfies the container-runtime criterion in substance. -> state/artifacts/20260327T080632-027-docker-operator-operations-first-vertical-slice/evaluator.log

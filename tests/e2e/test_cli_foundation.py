@@ -249,6 +249,22 @@ def test_cli_init_validate_and_show_config(
 
 
 @pytest.mark.e2e
+def test_run_rejects_directory_config_path(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_dir = tmp_path / "config" / "mghtrend.toml"
+    config_dir.mkdir(parents=True)
+    _set_env(monkeypatch, tmp_path, config_dir)
+
+    result = runner.invoke(app, ["run", "--once", "--config", str(config_dir)])
+
+    assert result.exit_code == 2
+    assert "Expected a TOML file at" in result.stdout
+    assert "config/mghtrend.toml.example" in result.stdout
+
+
+@pytest.mark.e2e
 def test_doctor_reports_runtime_paths_under_operator_control(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

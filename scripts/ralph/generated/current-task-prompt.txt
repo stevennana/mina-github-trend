@@ -42,8 +42,8 @@ Required commands for this task:
 - make worker-smoke
 
 Previous known gaps from the last evaluation:
-- Exit criterion 1 is not yet satisfied in substance: there is no successful end-to-end Docker proof that the image builds, the container starts with the mounted volumes, and `mghtrend status/logs/stop` work against the running container.
-- The active task document itself records that live Docker validation remains blocked and unproven, which conflicts with the evaluator note to promote only when Docker/operator behavior works end-to-end.
+- Exit criterion 1 is not satisfied in substance: there is no successful live Docker acceptance run showing `docker compose build app`, `docker compose up -d app`, and `docker compose exec app mghtrend status/logs/stop` working with the mounted volumes.
+- The task plan progress log explicitly says live Docker validation remains blocked by Docker credential/socket restrictions, so promotion would rely on approximation rather than the task's stated acceptance bar.
 
 
 

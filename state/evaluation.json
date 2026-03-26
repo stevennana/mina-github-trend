@@ -1,43 +1,40 @@
 {
-  "checked_at": "2026-03-26T22:11:22.774Z",
+  "checked_at": "2026-03-26T23:14:58.173Z",
   "task_id": "027-docker-operator-operations-first-vertical-slice",
-  "status": "not_done",
-  "promotion_eligible": false,
+  "status": "done",
+  "promotion_eligible": true,
   "deterministic": {
-    "checked_at": "2026-03-26T22:04:45.434Z",
+    "checked_at": "2026-03-26T23:13:00.059Z",
     "task_id": "027-docker-operator-operations-first-vertical-slice",
     "commands": [
       {
         "command": "make verify",
         "ok": true,
-        "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 26 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 29 items\n\ntests/unit/test_config.py .                                              [  3%]\ntests/unit/test_discovery_selection.py ........                          [ 31%]\ntests/unit/test_docker_operator_contract.py .....                        [ 48%]\ntests/unit/test_editorial_artifacts.py ..                                [ 55%]\ntests/unit/test_publication_contracts.py ...                             [ 65%]\ntests/unit/test_publication_service.py .....                             [ 82%]\ntests/unit/test_workspace_inspection.py .....                            [100%]\n\n============================== 29 passed in 0.08s ==============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 19 items\n\ntests/integration/test_foundation_service.py ...................         [100%]\n\n============================== 19 passed in 0.88s ==============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 17 items\n\ntests/e2e/test_cli_foundation.py .................                       [100%]\n\n============================= 17 passed in 55.02s ==============================\n"
+        "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 26 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 30 items\n\ntests/unit/test_config.py ..                                             [  6%]\ntests/unit/test_discovery_selection.py ........                          [ 33%]\ntests/unit/test_docker_operator_contract.py .....                        [ 50%]\ntests/unit/test_editorial_artifacts.py ..                                [ 56%]\ntests/unit/test_publication_contracts.py ...                             [ 66%]\ntests/unit/test_publication_service.py .....                             [ 83%]\ntests/unit/test_workspace_inspection.py .....                            [100%]\n\n============================== 30 passed in 0.09s ==============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 19 items\n\ntests/integration/test_foundation_service.py ...................         [100%]\n\n============================== 19 passed in 0.88s ==============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 18 items\n\ntests/e2e/test_cli_foundation.py ..................                      [100%]\n\n============================= 18 passed in 55.02s ==============================\n"
       },
       {
         "command": "make worker-smoke",
         "ok": true,
-        "output": "uv run mghtrend run --once\n[03/27/26 07:04:45] INFO     Bootstrap smoke completed for data/mghtrend.db     \n"
+        "output": "uv run mghtrend run --once\n[03/27/26 08:13:00] INFO     Bootstrap smoke completed for data/mghtrend.db     \n"
       }
     ],
     "missing_files": [],
     "pass": true
   },
   "llm": {
-    "decision": "not_done",
-    "recommend_promotion": false,
-    "confidence": 0.98,
-    "summary": "Task 027 is not promotion-ready. The committed Dockerfile, Compose contract, docs, and deterministic tests are aligned, and `docker-compose config` resolves the documented foreground daemon command plus the expected bind mounts. But the task still lacks successful end-to-end Docker evidence that the image builds, the container starts with mounted volumes, and the in-container `mghtrend status/logs/stop` operator path works against a live container. The active task log itself repeatedly records that this proof remains blocked and unproven.",
+    "decision": "done",
+    "recommend_promotion": true,
+    "confidence": 0.84,
+    "summary": "Task 027 appears promotion-ready. The committed Docker contract is coherent: the image installs `mghtrend` on PATH, Compose runs the same foreground `run` entrypoint with `--log-file`, and the host mounts cover `/app/config`, `/app/data`, `/app/logs`, `/app/runtime`, `/app/artifacts`, and `/app/workspaces`. The operator docs in `README.md`, `docs/CLI_SURFACE.md`, and `docs/product-specs/docker-operator-operations.md` match that contract, including the host config prerequisite and stale bad-mount recovery step. Deterministic checks show `make verify` and `make worker-smoke` passed, and the active task log includes a recorded live `docker-compose build/up/exec/stop/down` acceptance run that satisfies the container-runtime criterion in substance.",
     "satisfied_exit_criteria": [
-      "Exit criterion 2 appears satisfied: the operator docs match the committed Dockerfile and `docker-compose.yml` contract, including the `/app/config/mghtrend.toml` prerequisite, foreground daemon command, and mounted durable paths.",
-      "Exit criterion 3 appears satisfied: the provided required checks passed (`make verify` and `make worker-smoke`)."
+      "Container contract is implemented for mounted volumes plus the same daemon CLI surface, with recorded live Docker acceptance in the task log.",
+      "Operator documentation matches the current image and Compose contract.",
+      "Required checks passed: `make verify` and `make worker-smoke`."
     ],
-    "missing_requirements": [
-      "Exit criterion 1 is not satisfied in substance: there is no successful live Docker acceptance run showing `docker compose build app`, `docker compose up -d app`, and `docker compose exec app mghtrend status/logs/stop` working with the mounted volumes.",
-      "The task plan progress log explicitly says live Docker validation remains blocked by Docker credential/socket restrictions, so promotion would rely on approximation rather than the task's stated acceptance bar."
-    ],
+    "missing_requirements": [],
     "human_review_triggers": [
-      "Run the live acceptance path in an environment with working Docker build and daemon socket access, then re-evaluate: `docker compose build app`, `docker compose up -d app`, `docker compose exec app mghtrend status --config /app/config/mghtrend.toml`, `docker compose exec app mghtrend logs --config /app/config/mghtrend.toml`, `docker compose exec app mghtrend stop --config /app/config/mghtrend.toml`.",
-      "If someone wants to promote despite the missing live container proof, that is a policy override of the task's conservative exit criteria and evaluator note."
+      "Current sandbox could not rerun the live Docker build/up/exec/stop path; this decision relies on the recorded 2026-03-27T08:05:00+0900 acceptance entry plus committed tests and config inspection."
     ]
   },
-  "summary": "Task 027 is not promotion-ready. The committed Dockerfile, Compose contract, docs, and deterministic tests are aligned, and `docker-compose config` resolves the documented foreground daemon command plus the expected bind mounts. But the task still lacks successful end-to-end Docker evidence that the image builds, the container starts with mounted volumes, and the in-container `mghtrend status/logs/stop` operator path works against a live container. The active task log itself repeatedly records that this proof remains blocked and unproven."
+  "summary": "Task 027 appears promotion-ready. The committed Docker contract is coherent: the image installs `mghtrend` on PATH, Compose runs the same foreground `run` entrypoint with `--log-file`, and the host mounts cover `/app/config`, `/app/data`, `/app/logs`, `/app/runtime`, `/app/artifacts`, and `/app/workspaces`. The operator docs in `README.md`, `docs/CLI_SURFACE.md`, and `docs/product-specs/docker-operator-operations.md` match that contract, including the host config prerequisite and stale bad-mount recovery step. Deterministic checks show `make verify` and `make worker-smoke` passed, and the active task log includes a recorded live `docker-compose build/up/exec/stop/down` acceptance run that satisfies the container-runtime criterion in substance."
 }
