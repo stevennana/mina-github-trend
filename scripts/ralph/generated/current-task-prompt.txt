@@ -40,7 +40,9 @@ Required commands for this task:
 - make worker-smoke
 
 Previous known gaps from the last evaluation:
-- none
+- `cleanup_stale_workspaces()` and `repair_startup_workspaces()` do not distinguish managed run workspaces from unmanaged regular directories under the workspace root; they currently remove any non-symlink child directory.
+- Coverage is missing for the claimed unmanaged-entry behavior: there is no test proving stale cleanup/startup repair preserve an unmanaged regular directory under the workspace root.
+- Because that behavior is neither implemented nor proven, the remaining workspace-management acceptance and edge-case gaps are not closed in substance.
 
 
 

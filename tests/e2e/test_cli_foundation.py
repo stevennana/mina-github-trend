@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
+from mghtrend.application.workspace import MANAGED_WORKSPACE_MARKER
 from mghtrend.cli.app import app
 from mghtrend.config import load_settings
 from mghtrend.domain.discovery import TrendingCandidate
@@ -504,6 +505,7 @@ def test_forced_kill_recovery_reconciles_runtime_and_repairs_fresh_workspace_on_
 
     leftover_workspace = workspace_root / "stale-run"
     leftover_workspace.mkdir(parents=True)
+    (leftover_workspace / MANAGED_WORKSPACE_MARKER).write_text("managed\n", encoding="utf-8")
     (leftover_workspace / "repo").mkdir()
 
     os.kill(first_pid, signal.SIGKILL)

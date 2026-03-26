@@ -19,6 +19,22 @@ from mghtrend.domain.workspace import (
     select_source_paths,
 )
 
+MANAGED_WORKSPACE_MARKER = ".mghtrend-workspace"
+
+
+def managed_workspace_marker_path(workspace_path: Path) -> Path:
+    return workspace_path / MANAGED_WORKSPACE_MARKER
+
+
+def is_managed_workspace(root: Path, workspace_path: Path) -> bool:
+    if workspace_path.is_symlink() or not workspace_path.is_dir():
+        return False
+    target = workspace_path.resolve()
+    if target == root or not target.is_relative_to(root):
+        return False
+    marker = managed_workspace_marker_path(target)
+    return marker.exists() and marker.is_file() and not marker.is_symlink()
+
 
 class WorkspaceInspectionService:
     def __init__(self, settings: Settings) -> None:
@@ -53,6 +69,11 @@ class WorkspaceInspectionService:
         if target == root or not target.is_relative_to(root):
             raise ValueError(f"Run id escapes workspace root: {run_id}")
         workspace_path.mkdir(parents=True, exist_ok=False)
+        try:
+            managed_workspace_marker_path(workspace_path).write_text("managed\n", encoding="utf-8")
+        except Exception:
+            shutil.rmtree(workspace_path, ignore_errors=True)
+            raise
         return workspace_path
 
     def cleanup_workspace(self, workspace_path: Path) -> None:

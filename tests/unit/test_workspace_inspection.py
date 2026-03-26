@@ -4,7 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from mghtrend.application.workspace import WorkspaceInspectionService
+from mghtrend.application.workspace import (
+    MANAGED_WORKSPACE_MARKER,
+    WorkspaceInspectionService,
+)
 from mghtrend.config import load_settings
 from mghtrend.domain.workspace import (
     build_tree_summary,
@@ -64,6 +67,27 @@ def test_workspace_cleanup_refuses_to_remove_paths_outside_workspace_root(
 
     with pytest.raises(ValueError, match="Refusing to remove unmanaged workspace path"):
         service.cleanup_workspace(unmanaged)
+
+
+def test_create_run_workspace_marks_managed_directories(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "config.toml"
+    config_path.write_text("", encoding="utf-8")
+    monkeypatch.setenv("LLM_BASE", "https://llm.example.com/v1")
+    monkeypatch.setenv("TOKEN", "secret-token")
+    monkeypatch.setenv("MODEL", "gpt-test")
+    monkeypatch.setenv("SITE_URL", "https://notes.example.com")
+    monkeypatch.setenv("API_KEY", "secret-key")
+
+    settings = load_settings(config_path)
+    settings.service.workspace_root = tmp_path / "workspaces"
+    service = WorkspaceInspectionService(settings)
+
+    workspace_path = service.create_run_workspace("manual-test")
+
+    assert (workspace_path / MANAGED_WORKSPACE_MARKER).is_file()
 
 
 def test_create_run_workspace_rejects_run_ids_that_escape_workspace_root(

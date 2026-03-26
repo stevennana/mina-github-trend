@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 
 from croniter import croniter
 
+from mghtrend.application.workspace import is_managed_workspace
 from mghtrend.config import Settings, default_config_text
 from mghtrend.domain.runtime import RuntimeSnapshot, utc_now
 from mghtrend.infrastructure.control_socket import control_endpoint_files
@@ -185,11 +186,9 @@ class FoundationService:
         if not root.exists():
             return removed
         for child in root.iterdir():
-            if not child.is_dir() or child.is_symlink():
+            if not is_managed_workspace(root, child):
                 continue
             target = child.resolve()
-            if target == root or not target.is_relative_to(root):
-                continue
             modified = datetime.fromtimestamp(target.stat().st_mtime)
             if modified >= cutoff:
                 continue
@@ -204,11 +203,9 @@ class FoundationService:
         if not root.exists():
             return removed
         for child in root.iterdir():
-            if not child.is_dir() or child.is_symlink():
+            if not is_managed_workspace(root, child):
                 continue
             target = child.resolve()
-            if target == root or not target.is_relative_to(root):
-                continue
             shutil.rmtree(target)
             removed.append(child)
         return removed

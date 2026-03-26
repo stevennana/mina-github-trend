@@ -56,6 +56,7 @@ Describe the operator-facing command surface of mina-github-trend so an agent ca
 4. after a forced kill or crash, `status` and `current` reconcile stale runtime state instead of showing a phantom running daemon
 5. the next `mghtrend start` repairs stale runtime files and removes stale workspaces before resuming service
 6. operator uses `mghtrend cleanup` for manual hygiene when needed, even though startup repair handles the normal stale-runtime path
+7. cleanup and startup repair only remove managed run workspaces; unrelated directories under the configured workspace root are preserved
 
 ## CLI Rules
 - default output is human-readable Rich output, but commands should degrade cleanly in non-TTY environments

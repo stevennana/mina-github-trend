@@ -9,7 +9,10 @@ import pytest
 
 from mghtrend.application.discovery import DiscoverySelectionService
 from mghtrend.application.foundation import FoundationService
-from mghtrend.application.workspace import WorkspaceInspectionService
+from mghtrend.application.workspace import (
+    MANAGED_WORKSPACE_MARKER,
+    WorkspaceInspectionService,
+)
 from mghtrend.config import load_settings
 from mghtrend.domain.discovery import TrendingCandidate, TrendingFetchMetadata, TrendingPage
 from mghtrend.domain.runtime import RunRecord, RuntimeSnapshot, utc_now
@@ -166,6 +169,7 @@ def test_cleanup_stale_workspaces_removes_old_directories(
 
     stale_dir = settings.service.workspace_root / "stale-run"
     stale_dir.mkdir(parents=True)
+    (stale_dir / MANAGED_WORKSPACE_MARKER).write_text("managed\n", encoding="utf-8")
     old_timestamp = (
         datetime.now() - timedelta(hours=settings.runtime.stale_workspace_hours + 1)
     ).timestamp()
@@ -203,12 +207,50 @@ def test_repair_startup_workspaces_removes_fresh_run_directories(
 
     fresh_dir = settings.service.workspace_root / "manual-crash"
     fresh_dir.mkdir(parents=True)
+    (fresh_dir / MANAGED_WORKSPACE_MARKER).write_text("managed\n", encoding="utf-8")
     (fresh_dir / "repo").mkdir()
 
     removed = service.repair_startup_workspaces()
 
     assert fresh_dir in removed
     assert not fresh_dir.exists()
+
+
+@pytest.mark.integration
+def test_workspace_cleanup_and_startup_repair_skip_unmanaged_directories(
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "config.toml"
+    config_path.write_text("", encoding="utf-8")
+    monkeypatch.setenv("LLM_BASE", "https://llm.example.com/v1")
+    monkeypatch.setenv("TOKEN", "secret-token")
+    monkeypatch.setenv("MODEL", "gpt-test")
+    monkeypatch.setenv("SITE_URL", "https://notes.example.com")
+    monkeypatch.setenv("API_KEY", "secret-key")
+
+    settings = load_settings(config_path)
+    settings.service.workspace_root = tmp_path / "workspaces"
+    settings.service.runtime_dir = tmp_path / "runtime"
+    settings.service.logs_dir = tmp_path / "logs"
+    settings.service.artifacts_dir = tmp_path / "artifacts"
+    settings.service.data_dir = tmp_path / "data"
+    service = FoundationService(settings)
+    service.ensure_runtime()
+
+    unmanaged_dir = settings.service.workspace_root / "operator-cache"
+    unmanaged_dir.mkdir(parents=True)
+    old_timestamp = (
+        datetime.now() - timedelta(hours=settings.runtime.stale_workspace_hours + 1)
+    ).timestamp()
+    os.utime(unmanaged_dir, (old_timestamp, old_timestamp))
+
+    removed_stale = service.cleanup_stale_workspaces()
+    removed_repair = service.repair_startup_workspaces()
+
+    assert removed_stale == []
+    assert removed_repair == []
+    assert unmanaged_dir.exists()
 
 
 @pytest.mark.integration
