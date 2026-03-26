@@ -1,5 +1,35 @@
 {
   "version": 1,
-  "updated_at": "2026-03-26T19:36:19.250Z",
-  "tasks": {}
+  "updated_at": "2026-03-26T20:51:26.332Z",
+  "tasks": {
+    "027-docker-operator-operations-first-vertical-slice": {
+      "last_signature": "worker_stall|item.completed|command_execution|bin-zsh-lc-docker-compose-config",
+      "last_seen_at": "2026-03-26T20:51:26.332Z",
+      "signatures": {
+        "worker_stall|item.completed|command_execution|bin-zsh-lc-docker-compose-config": {
+          "signature": "worker_stall|item.completed|command_execution|bin-zsh-lc-docker-compose-config",
+          "kind": "worker_stall",
+          "summary": "Repeated worker stall after command_execution: /bin/zsh -lc 'docker-compose config'",
+          "branch_slug": "worker-stall-bin-zsh-lc-docker-compose-config-f0",
+          "failed_commands": [],
+          "failing_spec_paths": [],
+          "missing_files": [],
+          "evidence_artifact_paths": [
+            "state/artifacts/20260327T053452-027-docker-operator-operations-first-vertical-slice/worker-stall.json",
+            "state/artifacts/20260327T053452-027-docker-operator-operations-first-vertical-slice/worker.jsonl"
+          ],
+          "repeat_count": 1,
+          "first_seen_at": "2026-03-26T20:51:26.332Z",
+          "last_seen_at": "2026-03-26T20:51:26.332Z",
+          "branched_to_task_id": null,
+          "branched_at": null,
+          "stall_context": {
+            "event_type": "item.completed",
+            "item_type": "command_execution",
+            "command": "/bin/zsh -lc 'docker-compose config'"
+          }
+        }
+      }
+    }
+  }
 }
