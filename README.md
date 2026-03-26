@@ -35,3 +35,5 @@ The generated `config/mghtrend.toml` is intentionally non-secret. The external s
 ## Docker
 
 The foundation ships with a `Dockerfile` and `docker-compose.yml`. The image exposes the same `mghtrend` CLI used on the host, and the Compose service defaults to `run --config /app/config/mghtrend.toml` against mounted `data/`, `logs/`, `runtime/`, `artifacts/`, and `workspaces/` directories so daemon state and retained note artifacts survive container restarts.
+
+Before running the Compose path, create the host-mounted config file with either `cp config/mghtrend.toml.example config/mghtrend.toml` or `uv run mghtrend init --config config/mghtrend.toml`. That file stays outside the image and is the `/app/config/mghtrend.toml` bind mount used by `docker compose up`, `docker compose exec`, and `docker compose run`.

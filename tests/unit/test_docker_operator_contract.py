@@ -73,6 +73,7 @@ def test_worker_smoke_uses_foreground_cli_entrypoint() -> None:
 
 
 def test_operator_docs_match_docker_compose_contract() -> None:
+    readme = _read_repo_file("README.md")
     cli_surface = _read_repo_file("docs/CLI_SURFACE.md")
     product_spec = _read_repo_file("docs/product-specs/docker-operator-operations.md")
 
@@ -86,3 +87,16 @@ def test_operator_docs_match_docker_compose_contract() -> None:
     ):
         assert command in cli_surface
         assert command in product_spec
+
+    prerequisite = (
+        "cp config/mghtrend.toml.example config/mghtrend.toml"
+    )
+    bind_mount_note = (
+        "config/mghtrend.toml"
+    )
+
+    assert prerequisite in readme
+    assert prerequisite in cli_surface
+    assert prerequisite in product_spec
+    assert bind_mount_note in cli_surface
+    assert bind_mount_note in product_spec

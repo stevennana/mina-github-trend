@@ -42,8 +42,8 @@ Required commands for this task:
 - make worker-smoke
 
 Previous known gaps from the last evaluation:
-- Exit criterion 1 is not satisfied in substance: there is no successful end-to-end proof that the real container starts with the mounted `/app/...` volumes and exposes the same daemon CLI surface via live `docker compose` commands.
-- A promotion-safe validation still needs to run in a Docker-capable environment: at minimum `docker compose build app`, `docker compose up -d app`, and in-container `mghtrend status`, `logs`, and `stop` against the running service.
+- Exit criterion 1: prove the real Docker path end-to-end with mounted volumes by successfully running `docker compose build app`, `docker compose up -d app`, in-container `mghtrend status`, `mghtrend logs`, `mghtrend stop`, and the one-shot `docker compose run --rm app run --once --config /app/config/mghtrend.toml`.
+- Exit criterion 2 is not fully closed in practice because the Compose contract depends on a host `config/mghtrend.toml` file that is not present in the repo and is not explicitly documented as a Docker prerequisite.
 
 
 

@@ -77,6 +77,8 @@ Describe the operator-facing command surface of mina-github-trend so an agent ca
 - Docker and host installs should expose the same CLI commands and config semantics
 
 ## Docker Operator Commands
+Before running these commands, create the host config file with `cp config/mghtrend.toml.example config/mghtrend.toml` or `uv run mghtrend init --config config/mghtrend.toml`. Compose bind-mounts that host file into the container at `/app/config/mghtrend.toml`; it is not baked into the image.
+
 ```text
 docker compose build app
 docker compose up -d app
@@ -86,6 +88,7 @@ docker compose exec app mghtrend stop --config /app/config/mghtrend.toml
 docker compose run --rm app run --once --config /app/config/mghtrend.toml
 ```
 
+- `config/mghtrend.toml` is the required host-side Compose prerequisite because the service bind-mounts that exact file into `/app/config/mghtrend.toml`
 - the Compose service mounts `data`, `logs`, `runtime`, `artifacts`, and `workspaces` from the host into `/app/...` so SQLite state, retained artifacts, workspaces, control-plane files, and file logs survive container replacement
 - operators can run `docker compose exec app mghtrend doctor --config /app/config/mghtrend.toml` to verify the mounted paths and in-container prerequisites before or after startup
 - the one-shot container smoke path is `docker compose run --rm app run --once --config /app/config/mghtrend.toml`, which exercises the same foreground daemon entrypoint as host-side `make worker-smoke`

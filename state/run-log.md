@@ -369,3 +369,17 @@ Worker stalled. Stopping loop for triage.
 - worker-summary: Updated the task log in [027-docker-operator-operations-first-vertical-slice.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/exec-plans/active/027-docker-operator-operations-first-vertical-slice.md) and wrote the requested operator handoff into [last-result.txt](/Users/stevenna/PycharmProjects/mina-github-trend/state/last-result.txt). No product code changed in this pass.
 - evaluator: started
 - evaluator: status=not_done promotion=false Do not promote. The Dockerfile, Compose file, docs, and tests are mostly aligned, and the required checks passed, but the task is not complete in substance. Exit criterion 1 remains unproven because there is no successful live `docker compose build/up/exec/stop` or `docker compose run` acceptance result for this slice, only indirect proof (`docker-compose config`, unit contract tests, and host-side CLI E2E). There is also a practical operator gap: `docker-compose.yml` bind-mounts `./config/mghtrend.toml`, but the repository only contains `config/mghtrend.toml.example`. -> state/artifacts/20260327T051749-027-docker-operator-operations-first-vertical-slice/evaluator.log
+- commit: commit: created
+- promote: Task 027-docker-operator-operations-first-vertical-slice not eligible for promotion.
+- backlog: rendered current=027-docker-operator-operations-first-vertical-slice
+- health: oo!oxxooooxoxooxooooooxxxxx
+- cycle: finished
+
+### cycle 2026-03-27T05:26:38+09:00 task=027-docker-operator-operations-first-vertical-slice
+- artifacts: state/artifacts/20260327T052638-027-docker-operator-operations-first-vertical-slice
+- prompt: rendered -> scripts/ralph/generated/current-task-prompt.txt
+- worker: started
+- worker: completed -> state/artifacts/20260327T052638-027-docker-operator-operations-first-vertical-slice/worker.jsonl
+- worker-summary: Updated the Docker/operator contract docs in [README.md](/Users/stevenna/PycharmProjects/mina-github-trend/README.md), [CLI_SURFACE.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/CLI_SURFACE.md), and [docker-operator-operations.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/product-specs/docker-operator-operations.md) to make the required host bind-mounted `config/mghtrend.toml` explicit. I also tightened [test_docker_operator_contract.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/unit/test_docker_operator_contract.py) so that prerequisite is enforced by the repo contract, and appended the progress log in [027-docker-operator-operations-first-vertical-slice.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/exec-plans/active/027-docker-operator-operations-first-vertical-slice.md).
+- evaluator: started
+- evaluator: status=not_done promotion=false The Dockerfile, Compose file, CLI/runtime wiring, docs, and repo-contract tests are aligned for this slice, and the required checks (`make verify`, `make worker-smoke`) passed. But exit criterion 1 is still not satisfied in substance: the live Docker path was not proven end-to-end here. `docker-compose config` confirms the documented command and bind mounts, and the E2E tests cover an `/app`-shaped installed-script flow, but `docker-compose up -d app` is blocked by Docker socket permission denial (`unix:///Users/stevenna/.docker/run/docker.sock`), so I cannot verify that the actual container starts with mounted volumes and exposes the same daemon CLI surface. -> state/artifacts/20260327T052638-027-docker-operator-operations-first-vertical-slice/evaluator.log
