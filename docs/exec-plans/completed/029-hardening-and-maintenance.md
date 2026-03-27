@@ -5,7 +5,7 @@
   "id": "029-hardening-and-maintenance",
   "title": "Hardening and maintenance",
   "order": 29,
-  "status": "active",
+  "status": "completed",
   "next_task_on_success": null,
   "prompt_docs": [
     "AGENTS.md",
@@ -24,7 +24,8 @@
   "human_review_triggers": [
     "The task expands into broad feature work.",
     "Reliability or security docs do not match the actual code."
-  ]
+  ],
+  "completed_at": "2026-03-27T05:22:07.388Z"
 }
 ```
 
@@ -70,3 +71,4 @@ Do not promote if the production-style startup path still fails for normal repo 
 - 2026-03-27T14:16:15+0900: Reused the existing managed-workspace marker and repository traversal seams instead of widening the design, then hardened `cleanup_workspace()` to refuse unmarked directories under the workspace root and made evidence selection skip binary files before README/manifest/source/tree-summary collection.
 - 2026-03-27T14:16:15+0900: Added focused unit coverage for unmarked-workspace cleanup rejection and binary evidence filtering, then reran targeted hardening checks before the full required commands.
 - 2026-03-27T14:18:03+0900: Reran `UV_CACHE_DIR=$PWD/.uv-cache make verify` and `UV_CACHE_DIR=$PWD/.uv-cache make worker-smoke` after the hardening patch; both passed, so the documented reliability/security contract now matches the enforced cleanup and evidence-selection behavior.
+- 2026-03-27T05:22:07.388Z: automatically promoted after deterministic checks and evaluator approval.

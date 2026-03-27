@@ -510,3 +510,9 @@ Worker stalled. Stopping loop for triage.
 - worker-summary: Implemented the two hardening fixes the evaluator had flagged. [src/mghtrend/application/workspace.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/application/workspace.py#L79) now refuses to delete any workspace directory unless it is both under the configured root and marked as app-managed, and [src/mghtrend/domain/workspace.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/domain/workspace.py#L145) now skips binary files during evidence traversal so they do not enter README/manifest/source/tree-summary selection. I added focused regression coverage in [tests/unit/test_workspace_inspection.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/unit/test_workspace_inspection.py#L72) and updated the task progress log in [docs/exec-plans/active/029-hardening-and-maintenance.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/exec-plans/active/029-hardening-and-maintenance.md#L63).
 - evaluator: started
 - evaluator: status=done promotion=true Task 029 appears complete in substance. The recorded deterministic gates passed (`make verify`, `make worker-smoke`), the hardening changes are present in the implementation, and the current reliability/security docs match the enforced behavior, including explicit known-debt sections. -> state/artifacts/20260327T141423-029-hardening-and-maintenance/evaluator.log
+- commit: commit: created
+- promote: Promoted 029-hardening-and-maintenance -> NONE
+- backlog: rendered current=NONE
+- health: oo!oxxooooxoxooxooooooxxxxxx!xxxoo!xo
+- cycle: finished
+No remaining task. Stopping loop.

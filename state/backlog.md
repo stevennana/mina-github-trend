@@ -19,5 +19,5 @@
 - [x] 026-docker-operator-operations-foundation — Docker and operator operations: Foundation
 - [x] 027-docker-operator-operations-first-vertical-slice — Docker and operator operations: First Vertical Slice
 - [x] 028-docker-operator-operations-acceptance-and-edge-coverage — Docker and operator operations: Acceptance And Edge Coverage
-- [ ] 029-hardening-and-maintenance — Hardening and maintenance ← current
+- [x] 029-hardening-and-maintenance — Hardening and maintenance
 

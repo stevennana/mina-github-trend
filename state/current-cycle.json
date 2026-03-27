@@ -2,7 +2,7 @@
   "task_id": "029-hardening-and-maintenance",
   "started_at": "2026-03-27T14:14:23+09:00",
   "artifact_dir": "state/artifacts/20260327T141423-029-hardening-and-maintenance",
-  "phase": "commit",
-  "status": "running",
-  "updated_at": "2026-03-27T05:22:07.231Z"
+  "phase": "finished",
+  "status": "finished",
+  "updated_at": "2026-03-27T05:22:07.471Z"
 }
