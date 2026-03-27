@@ -5,7 +5,7 @@
   "id": "029-hardening-and-maintenance",
   "title": "Hardening and maintenance",
   "order": 29,
-  "status": "queued",
+  "status": "active",
   "next_task_on_success": null,
   "prompt_docs": [
     "AGENTS.md",
@@ -64,3 +64,6 @@ Do not promote if the production-style startup path still fails for normal repo 
 
 - Start here. Append timestamped progress notes as work lands.
 - Note when existing partial implementations were found and reused instead of replaced.
+- 2026-03-26T23:24:00.170Z: restored as current task after 028-docker-operator-operations-acceptance-and-edge-coverage promotion.
+- 2026-03-27T14:09:03+0900: Reused the existing runtime, workspace cleanup, config redaction, publisher payload, and Ralph harness implementation instead of widening scope, then reconciled `README.md`, `docs/QUALITY_SCORE.md`, `docs/RELIABILITY.md`, and `docs/SECURITY.md` with the shipped behavior and recorded the remaining bounded debt explicitly.
+- 2026-03-27T14:09:03+0900: Added `tests/unit/test_hardening_docs_contract.py` so deterministic checks now pin the current runtime/security/operator doc contract, and reran `UV_CACHE_DIR=$PWD/.uv-cache make verify` plus `UV_CACHE_DIR=$PWD/.uv-cache make worker-smoke`; both passed.

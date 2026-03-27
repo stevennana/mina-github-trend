@@ -2,9 +2,9 @@
 
 a Python daemon and Rich CLI that turns GitHub Trending repositories into evidence-based Markdown notes for Minakeep
 
-## Bootstrap status
+## Current status
 
-This repository is currently at the bootstrap-foundation stage. The docs tree, Rich CLI surface, runtime config, SQLite-backed daemon foundation, Ralph loop, and Docker/operator assets are in place, while the actual discovery, analysis, and publication feature slices remain queued under `docs/exec-plans/active/`.
+The v1 single-process daemon, Rich CLI, SQLite runtime state, static repository inspection, retained editorial artifacts, Minakeep publication path, and Docker/operator contract are all implemented behind deterministic checks. `make worker-smoke` remains the narrow foreground bootstrap proof, while the fuller mocked operator flows stay under `make verify`.
 
 ## Development Harness
 

@@ -3,47 +3,50 @@ You are the promotion evaluator for a repository-local Ralph loop.
 Read these documents before deciding:
 - AGENTS.md
 - ARCHITECTURE.md
-- docs/CLI_SURFACE.md
-- docs/product-specs/docker-operator-operations.md
-- docs/exec-plans/active/028-docker-operator-operations-acceptance-and-edge-coverage.md
+- docs/QUALITY_SCORE.md
+- docs/RELIABILITY.md
+- docs/SECURITY.md
+- docs/exec-plans/active/029-hardening-and-maintenance.md
 
-Current task id: 028-docker-operator-operations-acceptance-and-edge-coverage
-Current task title: Docker and operator operations: Acceptance And Edge Coverage
+Current task id: 029-hardening-and-maintenance
+Current task title: Hardening and maintenance
 
 Objective:
-Close the remaining docker and operator operations acceptance, edge-case, and coverage gaps.
+Close the reliability, security, and automation gaps after the mina-github-trend feature slices land.
 
 Scope:
-- close the remaining acceptance and edge-case gaps for docker and operator operations
-- make the remaining docker and operator operations acceptance criteria and edge handling explicit in implementation and docs
+- reconcile docs and implementation drift
+- keep the deterministic checks healthy
+- record remaining debt explicitly
 
 Out of scope:
-- unrelated feature fronts
-- future product expansion beyond this feature
-- other planned docker and operator operations slices outside this task
+- major new product features
+- unrelated infrastructure expansion
 
 Exit criteria:
-1. runtime startup proof remains part of the acceptance contract
-2. The task's required checks pass.
+1. `make verify` passes.
+2. `make worker-smoke` passes.
+3. Reliability and security docs match the implementation.
+4. Remaining debt is explicit.
 
 Evaluator notes:
-Promote only when the remaining acceptance and edge-case gaps for docker and operator operations are closed in substance.
-Promote only when the docker and operator operations behavior works end-to-end in substance.
+Promote only when the repository is ready for longer unattended Ralph-loop runs under the current task contract.
+Do not promote if the production-style startup path still fails for normal repo reasons such as missing runtime preparation.
 
 Deterministic check summary:
 {
-  "checked_at": "2026-03-26T23:22:26.425Z",
-  "task_id": "028-docker-operator-operations-acceptance-and-edge-coverage",
+  "checked_at": "2026-03-27T05:10:53.203Z",
+  "task_id": "029-hardening-and-maintenance",
   "commands": [
     {
       "command": "make verify",
       "ok": true,
-      "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 26 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 30 items\n\ntests/unit/test_config.py ..                                             [  6%]\ntests/unit/test_discovery_selection.py ........                          [ 33%]\ntests/unit/test_docker_operator_contract.py .....                        [ 50%]\ntests/unit/test_editorial_artifacts.py ..                                [ 56%]\ntests/unit/test_publication_contracts.py ...                             [ 66%]\ntests/unit/test_publication_service.py .....                             [ 83%]\ntests/unit/test_workspace_inspection.py .....                            [100%]\n\n============================== 30 passed in 0.09s ==============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 19 items\n\ntests/integration/test_foundation_service.py ...................         [100%]\n\n============================== 19 passed in 0.88s ==============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 18 items\n\ntests/e2e/test_cli_foundation.py ..................                      [100%]\n\n============================= 18 passed in 54.80s ==============================\n"
+      "output": "uv run ruff check .\nAll checks passed!\nuv run mypy src\nSuccess: no issues found in 26 source files\nuv run pytest tests/unit -m \"not integration and not e2e\"\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 32 items\n\ntests/unit/test_config.py ..                                             [  6%]\ntests/unit/test_discovery_selection.py ........                          [ 31%]\ntests/unit/test_docker_operator_contract.py .....                        [ 46%]\ntests/unit/test_editorial_artifacts.py ..                                [ 53%]\ntests/unit/test_hardening_docs_contract.py ..                            [ 59%]\ntests/unit/test_publication_contracts.py ...                             [ 68%]\ntests/unit/test_publication_service.py .....                             [ 84%]\ntests/unit/test_workspace_inspection.py .....                            [100%]\n\n============================== 32 passed in 0.09s ==============================\nuv run pytest tests/integration -m integration\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 19 items\n\ntests/integration/test_foundation_service.py ...................         [100%]\n\n============================== 19 passed in 0.87s ==============================\nuv run pytest tests/e2e -m e2e\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0\nrootdir: /Users/stevenna/PycharmProjects/mina-github-trend\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 18 items\n\ntests/e2e/test_cli_foundation.py ..................                      [100%]\n\n============================= 18 passed in 54.74s ==============================\n"
     },
     {
       "command": "make worker-smoke",
       "ok": true,
-      "output": "uv run mghtrend run --once\n[03/27/26 08:22:26] INFO     Bootstrap smoke completed for data/mghtrend.db     \n"
+      "output": "uv run mghtrend run --once\n[03/27/26 14:10:53] INFO     Bootstrap smoke completed for data/mghtrend.db     \n"
     }
   ],
   "missing_files": [],
@@ -51,11 +54,9 @@ Deterministic check summary:
 }
 
 Worker handoff summary from the last run:
-What changed: `doctor` now surfaces the actual validation details it was already computing, including the configured `data`, `logs`, `runtime`, `artifacts`, and `workspaces` paths, instead of collapsing successful checks to plain `ok`. That landed in [foundation.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/application/foundation.py) and [app.py](/Users/stevenna/PycharmProjects/mina-github-trend/src/mghtrend/cli/app.py). I added acceptance coverage for those operator-visible paths in [test_cli_foundation.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/e2e/test_cli_foundation.py) and tightened the Docker/operator doc contract in [test_docker_operator_contract.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/unit/test_docker_operator_contract.py), [CLI_SURFACE.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/CLI_SURFACE.md), [docker-operator-operations.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/product-specs/docker-operator-operations.md), [README.md](/Users/stevenna/PycharmProjects/mina-github-trend/README.md), and the task log in [028-docker-operator-operations-acceptance-and-edge-coverage.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/exec-plans/active/028-docker-operator-operations-acceptance-and-edge-coverage.md).
+Aligned the hardening docs with the shipped behavior in [README.md](/Users/stevenna/PycharmProjects/mina-github-trend/README.md), [docs/QUALITY_SCORE.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/QUALITY_SCORE.md), [docs/RELIABILITY.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/RELIABILITY.md), and [docs/SECURITY.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/SECURITY.md). The main fix was removing scaffold-era wording and making the current runtime proof, cleanup boundaries, redaction behavior, local control-plane limits, and remaining bounded debt explicit. I also added [tests/unit/test_hardening_docs_contract.py](/Users/stevenna/PycharmProjects/mina-github-trend/tests/unit/test_hardening_docs_contract.py), updated the task log in [docs/exec-plans/active/029-hardening-and-maintenance.md](/Users/stevenna/PycharmProjects/mina-github-trend/docs/exec-plans/active/029-hardening-and-maintenance.md), and wrote the operator handoff to [state/last-result.txt](/Users/stevenna/PycharmProjects/mina-github-trend/state/last-result.txt).
 
-Whether the exit criteria appear satisfied: yes. `UV_CACHE_DIR=$PWD/.uv-cache make verify` passed, and `UV_CACHE_DIR=$PWD/.uv-cache make worker-smoke` passed. Runtime startup proof remains explicit in the acceptance contract through the documented one-shot Docker path `docker compose run --rm app run --once --config /app/config/mghtrend.toml` and the host-side `make worker-smoke` proof.
-
-What remains if the task is still incomplete: nothing known for task 028.
+Validation is green: `UV_CACHE_DIR=$PWD/.uv-cache make verify` passed, and `UV_CACHE_DIR=$PWD/.uv-cache make worker-smoke` passed. Exit criteria appear satisfied, and I don’t see any remaining in-scope work for task `029-hardening-and-maintenance`.
 
 Your job:
 - inspect the repository and current implementation

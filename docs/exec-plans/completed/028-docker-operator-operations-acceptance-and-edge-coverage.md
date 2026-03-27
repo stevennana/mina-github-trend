@@ -5,7 +5,7 @@
   "id": "028-docker-operator-operations-acceptance-and-edge-coverage",
   "title": "Docker and operator operations: Acceptance And Edge Coverage",
   "order": 28,
-  "status": "active",
+  "status": "completed",
   "next_task_on_success": "029-hardening-and-maintenance",
   "prompt_docs": [
     "AGENTS.md",
@@ -21,7 +21,8 @@
   "human_review_triggers": [
     "The task broadens into unrelated feature work.",
     "The deterministic checks do not actually prove the claimed behavior."
-  ]
+  ],
+  "completed_at": "2026-03-26T23:24:00.170Z"
 }
 ```
 
@@ -65,3 +66,4 @@ Promote only when the docker and operator operations behavior works end-to-end i
 - Note when existing partial implementations were found and reused instead of replaced.
 - 2026-03-26T23:14:58.432Z: restored as current task after 027-docker-operator-operations-first-vertical-slice promotion.
 - 2026-03-26T23:17:08Z: Reused the existing Dockerfile, Compose contract, installed `mghtrend` script coverage, and `worker-smoke` startup proof instead of replacing them. Closed the remaining operator explicitness gap by making `doctor` print the mounted path and prerequisite checks it already performs, added CLI E2E coverage that proves those `/app/...` and host-side runtime paths are surfaced to operators, and updated the Docker/operator docs to state that `doctor` shows the mounted volumes while the one-shot `docker compose run --rm app run --once ...` path remains the acceptance startup proof.
+- 2026-03-26T23:24:00.170Z: automatically promoted after deterministic checks and evaluator approval.

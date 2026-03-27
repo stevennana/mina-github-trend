@@ -18,6 +18,6 @@
 - [x] 025-minakeep-publishing-run-history-acceptance-and-edge-coverage — Minakeep publishing and run history: Acceptance And Edge Coverage
 - [x] 026-docker-operator-operations-foundation — Docker and operator operations: Foundation
 - [x] 027-docker-operator-operations-first-vertical-slice — Docker and operator operations: First Vertical Slice
-- [ ] 028-docker-operator-operations-acceptance-and-edge-coverage — Docker and operator operations: Acceptance And Edge Coverage ← current
-- [ ] 029-hardening-and-maintenance — Hardening and maintenance
+- [x] 028-docker-operator-operations-acceptance-and-edge-coverage — Docker and operator operations: Acceptance And Edge Coverage
+- [ ] 029-hardening-and-maintenance — Hardening and maintenance ← current
 
