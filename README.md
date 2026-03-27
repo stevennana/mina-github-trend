@@ -30,7 +30,8 @@ If you want to evaluate the skill, this repo shows what the resulting project st
 ## Prerequisites
 
 - Python 3.12+
-- `uv`
+- `uv` for the repo-local quick start
+- `pipx` if you want an isolated global CLI install from this checkout
 - `git`
 - Docker Desktop or Docker Engine if you want the container path
 - runtime environment variables for the LLM and Minakeep publisher:
@@ -41,6 +42,41 @@ If you want to evaluate the skill, this repo shows what the resulting project st
   - `API_KEY`
 
 `config/mghtrend.toml` is intentionally non-secret. Secrets stay in environment variables and should not be committed.
+
+## Install the CLI without uv
+
+If you want `mghtrend` available as a normal shell command without using `uv run`, install it from this repository checkout with `pipx`.
+
+Recommended global install:
+
+```bash
+python3 -m pip install --user pipx
+python3 -m pipx ensurepath
+pipx install .
+mghtrend --help
+```
+
+Recommended uninstall:
+
+```bash
+pipx uninstall mina-github-trend
+```
+
+This repository is not published to PyPI yet, so the install source is the local checkout, not `pip install mina-github-trend` from the public package index.
+
+If you prefer standard `pip`, you can also install from this checkout with:
+
+```bash
+python3 -m pip install --user .
+```
+
+and uninstall with:
+
+```bash
+python3 -m pip uninstall mina-github-trend
+```
+
+`uv run mghtrend ...` remains the easiest way to run the CLI directly from source while working in the repository, but it is not the only supported way to use the tool.
 
 ## Local quick start
 
@@ -92,13 +128,22 @@ uv run mghtrend run --once --config config/mghtrend.toml
 
 `run --once` is the best first proof for a new user because it exercises the foreground worker path without requiring the background daemon lifecycle.
 
+More generally, `run` means "run the daemon in the foreground in this terminal." It is the right choice when you are developing, debugging, or want the current shell session to stay attached to the process. `run --once` is the smallest proof path because it performs one scoped worker cycle and exits.
+
 8. Start the background daemon when you want unattended operation.
 
 ```bash
 uv run mghtrend start --config config/mghtrend.toml
 ```
 
-Use `status`, `current`, `logs`, and `stop` to operate the running service.
+`start` means "launch the same daemon as a detached background process and return control to the shell." It is the right choice when you want unattended operation and plan to manage the service afterward with CLI commands instead of keeping the process attached to your terminal.
+
+In short:
+
+- `run` keeps the daemon in the current terminal session
+- `start` spawns the daemon in the background
+
+After `start`, use `status`, `current`, `logs`, and `stop` to operate the running service.
 
 ## Docker quick start
 

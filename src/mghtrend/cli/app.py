@@ -75,7 +75,14 @@ def _render_snapshot(title: str, snapshot: dict[str, object]) -> None:
 
 
 def _latest_log_file(settings: Settings) -> Path | None:
-    candidates = sorted(settings.service.logs_dir.glob("*.log"))
+    daemon_candidates = list(settings.service.logs_dir.glob("daemon-*.log"))
+    default_daemon_log = settings.service.logs_dir / "daemon.log"
+    if default_daemon_log.exists():
+        daemon_candidates.append(default_daemon_log)
+    candidates = daemon_candidates or list(settings.service.logs_dir.glob("*.log"))
+    if not candidates:
+        return None
+    candidates.sort(key=lambda path: (path.stat().st_mtime, path.name))
     return candidates[-1] if candidates else None
 
 

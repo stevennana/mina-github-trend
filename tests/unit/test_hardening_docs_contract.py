@@ -17,7 +17,12 @@ def test_reliability_doc_tracks_runtime_proof_and_explicit_debt() -> None:
     assert "does not prove a full discovery, editorial, or publication cycle" in reliability
     assert "there is no exponential backoff or circuit breaker yet" in reliability
     assert "proof-of-concept for the [`mina-ralph-loop-bootstrap-python-cli`]" in readme
+    assert "pipx install ." in readme
+    assert "pipx uninstall mina-github-trend" in readme
+    assert "python3 -m pip uninstall mina-github-trend" in readme
     assert "uv run mghtrend run --once --config config/mghtrend.toml" in readme
+    assert '`run` means "run the daemon in the foreground in this terminal."' in readme
+    assert '`start` means "launch the same daemon as a detached background process' in readme
     assert "docker compose exec app mghtrend status --config /app/config/mghtrend.toml" in readme
     assert "`make worker-smoke` remains the narrow foreground bootstrap proof" in readme
 
