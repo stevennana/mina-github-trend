@@ -142,6 +142,13 @@ def _decode_text(content: bytes) -> str:
     return content.decode("utf-8", errors="replace")
 
 
+def _is_binary_file(path: Path) -> bool:
+    if path.is_symlink() or not path.is_file():
+        return False
+    with path.open("rb") as handle:
+        return b"\0" in handle.read(1024)
+
+
 def read_text_evidence(
     path: Path,
     *,
@@ -168,7 +175,7 @@ def find_readme(repo_path: Path) -> Path | None:
     children = {
         child.name.lower(): child
         for child in repo_path.iterdir()
-        if child.is_file() and not child.is_symlink()
+        if child.is_file() and not child.is_symlink() and not _is_binary_file(child)
     }
     for candidate in README_CANDIDATE_NAMES:
         readme = children.get(candidate.lower())
@@ -228,6 +235,8 @@ def iter_repository_files(repo_path: Path) -> tuple[Path, ...]:
             if any(part in IGNORED_DIRECTORY_NAMES for part in relative.parts[:-1]):
                 continue
             if _is_secret_like(relative):
+                continue
+            if _is_binary_file(candidate):
                 continue
             files.append(candidate)
     return tuple(files)

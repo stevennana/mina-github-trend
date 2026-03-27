@@ -80,9 +80,9 @@ class WorkspaceInspectionService:
         if not workspace_path.exists():
             return
         root = self.settings.service.workspace_root.resolve()
-        target = workspace_path.resolve()
-        if target == root or not target.is_relative_to(root):
+        if not is_managed_workspace(root, workspace_path):
             raise ValueError(f"Refusing to remove unmanaged workspace path: {workspace_path}")
+        target = workspace_path.resolve()
         shutil.rmtree(target)
 
     def clone_repository(self, repo_url: str, destination: Path) -> CloneMetadata:

@@ -43,7 +43,9 @@ Required commands for this task:
 - make worker-smoke
 
 Previous known gaps from the last evaluation:
-- none
+- Reliability/security docs do not fully match the implementation yet.
+- Security cleanup boundaries are documented as marker-enforced, but the foreground workspace cleanup path does not enforce the managed-workspace marker.
+- Security docs say binary files are skipped, but binary filenames can still appear in tree-summary evidence because repository traversal does not filter them before summary generation.
 
 
 
