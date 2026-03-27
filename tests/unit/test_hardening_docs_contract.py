@@ -16,7 +16,9 @@ def test_reliability_doc_tracks_runtime_proof_and_explicit_debt() -> None:
     assert "`LOG_LEVEL` controls that manual-debug path" in reliability
     assert "does not prove a full discovery, editorial, or publication cycle" in reliability
     assert "there is no exponential backoff or circuit breaker yet" in reliability
-    assert "The v1 single-process daemon" in readme
+    assert "proof-of-concept for the [`mina-ralph-loop-bootstrap-python-cli`]" in readme
+    assert "uv run mghtrend run --once --config config/mghtrend.toml" in readme
+    assert "docker compose exec app mghtrend status --config /app/config/mghtrend.toml" in readme
     assert "`make worker-smoke` remains the narrow foreground bootstrap proof" in readme
 
 
